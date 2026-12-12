@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Tests and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Linters and type checking
+.ruff_cache/
+.mypy_cache/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local database storage
+postgres_data/
+qdrant_storage/
+qdrant_snapshots/
+
+# Model cache
+.cache/
+.fastembed_cache/
+
+# PDF documents
+data/pdfs/*
+!data/pdfs/.gitkeep
+
+# Temporary files
+tmp/
+temp/
