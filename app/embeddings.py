@@ -95,25 +95,3 @@ class EmbeddingService:
 
         return embeddings[0]
 
-if __name__ == "__main__":
-
-    service = EmbeddingService()
-
-    documents = [
-        "Uma região da AWS possui múltiplas zonas de disponibilidade.",
-        "O Amazon S3 é um serviço de armazenamento de objetos.",
-        "O AWS Lambda permite executar código sem gerenciar servidores.",
-    ]
-
-    document_embeddings = service.embed_documents(documents)
-
-    print("Document embeddings:", len(document_embeddings))
-    print("Document dimensions:", len(document_embeddings[0]))
-
-    query = "O que são zonas de disponibilidade?"
-
-    query_embedding = service.embed_query(query)
-
-    print("Query dimensions:", len(query_embedding))
-
-    print("First 5 values:", query_embedding[:5])
