@@ -13,4 +13,5 @@ dependencies = [
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "tenacity>=9.2.1",
 ]

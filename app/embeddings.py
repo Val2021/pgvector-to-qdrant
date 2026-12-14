@@ -2,6 +2,29 @@ import httpx
 
 from app.config import settings
 
+import logging
+
+from tenacity import (
+    retry,
+    retry_if_exception,
+    stop_after_attempt,
+    wait_exponential,
+    before_sleep_log,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def is_retryable_error(exc: BaseException) -> bool:
+    if isinstance(exc, httpx.TransportError):
+        return True
+
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in {
+            429, 500, 502, 503, 504
+        }
+
+    return False
 
 class EmbeddingService:
     def __init__(
@@ -17,6 +40,22 @@ class EmbeddingService:
         self.embedding_dimension = settings.embedding_dimension
         self.batch_size = batch_size
         self.timeout = timeout
+
+    @retry(
+    retry=retry_if_exception(is_retryable_error),
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(
+        multiplier=2,
+        min=2,
+        max=30,
+    ),
+    before_sleep=before_sleep_log(
+        logger,
+        logging.WARNING,
+    ),
+    reraise=True,
+
+    )
 
     def _embed(
         self,
@@ -94,4 +133,3 @@ class EmbeddingService:
         )
 
         return embeddings[0]
-

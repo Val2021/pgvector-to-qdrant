@@ -168,6 +168,25 @@ class PgvectorStore:
 
             return result["total"]
 
+    def get_existing_chunk_ids(
+        self,
+        source: str,
+    ) -> set[int]:
+
+        with self._connect() as conn:
+
+            results = conn.execute("""
+                SELECT
+                    (metadata->>'chunk_id')::int AS chunk_id
+                FROM documents
+                WHERE metadata->>'source' = %s
+            """, (source,)).fetchall()
+
+            return {
+                row["chunk_id"]
+                for row in results
+            }
+
 if __name__ == "__main__":
 
     from app.embeddings import EmbeddingService
