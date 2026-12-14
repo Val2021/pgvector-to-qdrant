@@ -1,5 +1,9 @@
 [project]
 name = "pgvector-to-qdrant"
 version = "0.1.0"
-requires-python = ">=3.15"
-dependencies = []
+description = "Vector migration and retrieval evaluation from pgvector to Qdrant."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "docling>=2.159.0",
+]
