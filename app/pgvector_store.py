@@ -55,6 +55,12 @@ class PgvectorStore:
                 WITH (m = 16, ef_construction = 100)
             """)
 
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS
+                    documents_source_idx
+                ON documents ((metadata->>'source'))
+            """)
+
     def insert_documents(
         self,
         documents: list[dict[str, Any]],
@@ -186,79 +192,3 @@ class PgvectorStore:
                 row["chunk_id"]
                 for row in results
             }
-
-if __name__ == "__main__":
-
-    from app.embeddings import EmbeddingService
-
-    embedding_service = EmbeddingService()
-    store = PgvectorStore()
-
-    store.initialize()
-
-    print("Database initialized.")
-
-    documents = [
-        {
-            "text": (
-                "Uma região da AWS possui múltiplas "
-                "zonas de disponibilidade."
-            ),
-            "metadata": {
-                "source": "test_document",
-                "chunk_id": 0,
-            },
-        },
-        {
-            "text": (
-                "O Amazon S3 é um serviço "
-                "de armazenamento de objetos."
-            ),
-            "metadata": {
-                "source": "test_document",
-                "chunk_id": 1,
-            },
-        },
-        {
-            "text": (
-                "O AWS Lambda permite executar código "
-                "sem gerenciar servidores."
-            ),
-            "metadata": {
-                "source": "test_document",
-                "chunk_id": 2,
-            },
-        },
-    ]
-
-    texts = [
-        document["text"]
-        for document in documents
-    ]
-
-    embeddings = embedding_service.embed_documents(texts)
-
-    inserted = store.insert_documents(
-        documents=documents,
-        embeddings=embeddings,
-    )
-
-    print(f"Documents upserted: {inserted}")
-    print(f"Total documents: {store.count()}")
-
-    query = "O que são zonas de disponibilidade?"
-
-    query_embedding = embedding_service.embed_query(query)
-
-    results = store.search(
-        query_embedding=query_embedding,
-        top_k=3,
-    )
-
-    print(f"\nQuery: {query}")
-
-    for result in results:
-
-        print(f"\nScore: {result['score']:.4f}")
-        print(f"Content: {result['content']}")
-        print(f"Metadata: {result['metadata']}")
