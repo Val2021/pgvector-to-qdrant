@@ -5,34 +5,60 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from pgvector.psycopg import register_vector
+from psycopg_pool import AsyncConnectionPool
+from pgvector.psycopg import register_vector_async
+from psycopg.conninfo import make_conninfo
 
 from app.config import settings
 
+async def configure_connection(
+    conn: psycopg.AsyncConnection,
+) -> None:
 
-class PgvectorStore:
-    def __init__(self) -> None:
-        self.embedding_dimension = settings.embedding_dimension
+    await register_vector_async(conn)
+    await conn.commit()
 
-    def _connect(self):
-        return psycopg.connect(
-            host=settings.postgres_host,
-            port=settings.postgres_port,
-            user=settings.postgres_user,
-            password=settings.postgres_password,
-            dbname=settings.postgres_db,
-            row_factory=dict_row,
+
+async def create_pool() -> AsyncConnectionPool:
+
+    conninfo = make_conninfo(
+        host=settings.postgres_host,
+        port=settings.postgres_port,
+        user=settings.postgres_user,
+        password=settings.postgres_password,
+        dbname=settings.postgres_db,
+    )
+
+    # Ensure the extension exists before configuring the pool.
+    async with await psycopg.AsyncConnection.connect(
+        conninfo,
+        autocommit=True,
+    ) as conn:
+
+        await conn.execute(
+            "CREATE EXTENSION IF NOT EXISTS vector"
         )
 
-    def initialize(self) -> None:
+    return AsyncConnectionPool(
+        conninfo=conninfo,
+        min_size=2,
+        max_size=10,
+        timeout=30.0,
+        kwargs={"row_factory": dict_row},
+        configure=configure_connection,
+        open=False,
+    )
 
-        with self._connect() as conn:
+class PgvectorStore:
+    def __init__(self,pool: AsyncConnectionPool,) -> None:
+        self.pool = pool
+        self.embedding_dimension = settings.embedding_dimension
 
-            conn.execute(
-                "CREATE EXTENSION IF NOT EXISTS vector"
-            )
+    async def initialize(self) -> None:
 
-            conn.execute(
+        async with self.pool.connection() as conn:
+
+            await conn.execute(
                 sql.SQL("""
                     CREATE TABLE IF NOT EXISTS documents (
                         id UUID PRIMARY KEY,
@@ -47,7 +73,7 @@ class PgvectorStore:
                 )
             )
 
-            conn.execute("""
+            await conn.execute("""
                 CREATE INDEX IF NOT EXISTS
                     documents_embedding_hnsw_idx
                 ON documents
@@ -55,13 +81,13 @@ class PgvectorStore:
                 WITH (m = 16, ef_construction = 100)
             """)
 
-            conn.execute("""
+            await conn.execute("""
                 CREATE INDEX IF NOT EXISTS
                     documents_source_idx
                 ON documents ((metadata->>'source'))
             """)
 
-    def insert_documents(
+    async def insert_documents(
         self,
         documents: list[dict[str, Any]],
         embeddings: list[list[float]],
@@ -100,13 +126,11 @@ class PgvectorStore:
                 )
             )
 
-        with self._connect() as conn:
+        async with self.pool.connection() as conn:
 
-            register_vector(conn)
+            async with conn.cursor() as cursor:
 
-            with conn.cursor() as cursor:
-
-                cursor.executemany("""
+                await cursor.executemany("""
                     INSERT INTO documents (
                         id,
                         content,
@@ -124,7 +148,7 @@ class PgvectorStore:
 
         return len(records)
 
-    def search(
+    async def search(
         self,
         query_embedding: list[float],
         top_k: int = settings.retrieval_top_k,
@@ -138,13 +162,11 @@ class PgvectorStore:
         if top_k <= 0:
             raise ValueError("top_k must be positive.")
 
-        with self._connect() as conn:
+        async with self.pool.connection() as conn:
 
-            register_vector(conn)
+            async with conn.cursor() as cursor:
 
-            with conn.cursor() as cursor:
-
-                cursor.execute("""
+                await cursor.execute("""
                     SELECT
                         id,
                         content,
@@ -161,32 +183,36 @@ class PgvectorStore:
                     top_k,
                 ))
 
-                return cursor.fetchall()
+                return await cursor.fetchall()
 
-    def count(self) -> int:
+    async def count(self) -> int:
 
-        with self._connect() as conn:
+        async with self.pool.connection() as conn:
 
-            result = conn.execute("""
+            cursor = await conn.execute("""
                 SELECT COUNT(*) AS total
                 FROM documents
-            """).fetchone()
+            """)
+
+            result = await cursor.fetchone()
 
             return result["total"]
 
-    def get_existing_chunk_ids(
+    async def get_existing_chunk_ids(
         self,
         source: str,
     ) -> set[int]:
 
-        with self._connect() as conn:
+        async with self.pool.connection() as conn:
 
-            results = conn.execute("""
+            cursor = await conn.execute("""
                 SELECT
                     (metadata->>'chunk_id')::int AS chunk_id
                 FROM documents
                 WHERE metadata->>'source' = %s
-            """, (source,)).fetchall()
+            """, (source,))
+
+            results = await cursor.fetchall()
 
             return {
                 row["chunk_id"]

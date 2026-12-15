@@ -29,6 +29,7 @@ def is_retryable_error(exc: BaseException) -> bool:
 class EmbeddingService:
     def __init__(
         self,
+        client: httpx.AsyncClient,
         batch_size: int = 32,
         timeout: float = 60.0,
     ) -> None:
@@ -36,6 +37,7 @@ class EmbeddingService:
         if batch_size <= 0:
             raise ValueError("Batch size must be positive.")
 
+        self.client = client
         self.embedding_url = settings.embedding_url
         self.embedding_dimension = settings.embedding_dimension
         self.batch_size = batch_size
@@ -57,7 +59,7 @@ class EmbeddingService:
 
     )
 
-    def _embed(
+    async def _embed(
         self,
         texts: list[str],
         input_type: str,
@@ -68,7 +70,7 @@ class EmbeddingService:
             "input_type": input_type,
         }
 
-        response = httpx.post(
+        response = await self.client.post(
             self.embedding_url,
             json=payload,
             timeout=self.timeout,
@@ -102,7 +104,7 @@ class EmbeddingService:
 
         return embeddings
 
-    def embed_documents(
+    async def embed_documents(
         self,
         texts: list[str],
     ) -> list[list[float]]:
@@ -113,7 +115,7 @@ class EmbeddingService:
 
             batch = texts[start:start + self.batch_size]
 
-            embeddings = self._embed(
+            embeddings = await self._embed(
                 texts=batch,
                 input_type="search_document",
             )
@@ -122,12 +124,12 @@ class EmbeddingService:
 
         return all_embeddings
 
-    def embed_query(
+    async def embed_query(
         self,
         text: str,
     ) -> list[float]:
 
-        embeddings = self._embed(
+        embeddings = await self._embed(
             texts=[text],
             input_type="search_query",
         )
