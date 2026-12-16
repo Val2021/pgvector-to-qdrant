@@ -2,6 +2,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from pydantic import field_validator
+
+from app.config import settings
+
 
 class RetrievedSource(BaseModel):
 
@@ -28,3 +32,27 @@ class RAGResponse(BaseModel):
     answer: str
     sources: list[RetrievedSource]
     metrics: RAGMetrics
+
+class RAGRequest(BaseModel):
+
+    question: str = Field(
+        min_length=1,
+        max_length=4000,
+        description="Question to be answered by the RAG pipeline.",
+    )
+
+    top_k: int = Field(
+        default=settings.retrieval_top_k,
+        ge=1,
+        le=20,
+        description="Number of chunks to retrieve.",
+    )
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def strip_question(cls, value: str) -> str:
+
+        if isinstance(value, str):
+            return value.strip()
+
+        return value
