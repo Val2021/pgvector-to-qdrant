@@ -2216,6 +2216,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "docling" },
+    { name = "faker" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "litellm" },
@@ -2232,6 +2233,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "docling", specifier = ">=2.159.0" },
+    { name = "faker", specifier = ">=40.69.0" },
     { name = "fastapi", specifier = ">=0.168.1" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "litellm", specifier = ">=1.113.4" },

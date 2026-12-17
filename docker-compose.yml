@@ -1,25 +1,25 @@
 services:
   postgres:
     image: pgvector/pgvector:1.0.0-pg19
-    container_name: migration-postgres
+    container_name: ecommerce-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - ecommerce_data:/var/lib/postgresql
 
   qdrant:
     image: qdrant/qdrant:v1.20.3
-    container_name: migration-qdrant
+    container_name: ecommerce-qdrant
     ports:
       - "127.0.0.1:6333:6333"
       - "127.0.0.1:6334:6334"
     volumes:
-      - qdrant_storage:/qdrant/storage
+      - ecommerce_qdrant_data:/qdrant/storage
 
 volumes:
-  postgres_data:
-  qdrant_storage:
+  ecommerce_data:
+  ecommerce_qdrant_data:
