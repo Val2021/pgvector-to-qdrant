@@ -1,0 +1,462 @@
+[
+  {
+    "category": "electronics",
+    "product_type": "Laptop",
+    "specifications": [
+      "8 GB RAM and 256 GB SSD",
+      "16 GB RAM and 512 GB SSD",
+      "32 GB RAM and 1 TB SSD",
+      "64 GB RAM and 2 TB SSD"
+    ],
+    "features": [
+      "lightweight aluminum chassis",
+      "high-resolution display",
+      "extended battery life",
+      "advanced cooling system"
+    ],
+    "use_cases": [
+      "remote work and business productivity",
+      "software development and virtualization",
+      "academic research and online learning",
+      "multimedia editing and content creation"
+    ],
+    "price_range": [499, 2499]
+  },
+  {
+    "category": "office",
+    "product_type": "Office Chair",
+    "specifications": [
+      "adjustable lumbar support",
+      "breathable mesh backrest",
+      "high-density foam cushioning",
+      "adjustable headrest and armrests"
+    ],
+    "features": [
+      "reclining mechanism",
+      "reinforced steel base",
+      "adjustable seat height",
+      "smooth rolling casters"
+    ],
+    "use_cases": [
+      "home office environments",
+      "extended computer work",
+      "professional workstations",
+      "shared office spaces"
+    ],
+    "price_range": [99, 799]
+  },
+  {
+    "category": "sports",
+    "product_type": "Exercise Bike",
+    "specifications": [
+      "8 resistance levels",
+      "16 resistance levels",
+      "magnetic resistance system",
+      "electromagnetic resistance system"
+    ],
+    "features": [
+      "heart rate monitoring",
+      "adjustable seat position",
+      "digital workout display",
+      "quiet belt drive"
+    ],
+    "use_cases": [
+      "cardiovascular exercise",
+      "indoor endurance training",
+      "low-impact fitness routines",
+      "home workout programs"
+    ],
+    "price_range": [199, 1499]
+  },
+  {
+    "category": "kitchen",
+    "product_type": "Air Fryer",
+    "specifications": [
+      "3-liter cooking capacity",
+      "5-liter cooking capacity",
+      "7-liter cooking capacity",
+      "dual-basket cooking system"
+    ],
+    "features": [
+      "digital temperature control",
+      "programmable cooking presets",
+      "dishwasher-safe basket",
+      "rapid air circulation"
+    ],
+    "use_cases": [
+      "healthy meal preparation",
+      "quick family meals",
+      "low-oil cooking",
+      "small kitchen environments"
+    ],
+    "price_range": [59, 349]
+  },
+  {
+    "category": "home",
+    "product_type": "Desk Lamp",
+    "specifications": [
+      "warm white LED lighting",
+      "adjustable color temperature",
+      "touch-sensitive brightness control",
+      "wide-angle LED illumination"
+    ],
+    "features": [
+      "flexible adjustable arm",
+      "USB charging port",
+      "energy-efficient operation",
+      "automatic brightness adjustment"
+    ],
+    "use_cases": [
+      "home office lighting",
+      "reading and studying",
+      "professional desk setups",
+      "bedside illumination"
+    ],
+    "price_range": [19, 199]
+  },
+  {
+    "category": "beauty",
+    "product_type": "Facial Moisturizer",
+    "specifications": [
+      "hyaluronic acid formula",
+      "ceramide-based formula",
+      "aloe vera formulation",
+      "fragrance-free formulation"
+    ],
+    "features": [
+      "lightweight texture",
+      "fast absorption",
+      "long-lasting hydration",
+      "non-greasy finish"
+    ],
+    "use_cases": [
+      "daily skincare routines",
+      "dry skin hydration",
+      "sensitive skin care",
+      "nighttime facial care"
+    ],
+    "price_range": [12, 99]
+  },
+  {
+    "category": "fashion",
+    "product_type": "Jacket",
+    "specifications": [
+      "water-resistant polyester",
+      "organic cotton fabric",
+      "insulated synthetic material",
+      "lightweight nylon fabric"
+    ],
+    "features": [
+      "adjustable hood",
+      "multiple storage pockets",
+      "breathable lining",
+      "reinforced zipper"
+    ],
+    "use_cases": [
+      "daily commuting",
+      "outdoor activities",
+      "casual everyday wear",
+      "cold weather travel"
+    ],
+    "price_range": [39, 299]
+  },
+  {
+    "category": "tools",
+    "product_type": "Cordless Drill",
+    "specifications": [
+      "12-volt battery",
+      "18-volt battery",
+      "20-volt battery",
+      "24-volt battery"
+    ],
+    "features": [
+      "brushless motor",
+      "variable speed control",
+      "quick-release chuck",
+      "integrated LED light"
+    ],
+    "use_cases": [
+      "furniture assembly",
+      "household repairs",
+      "woodworking projects",
+      "professional installation"
+    ],
+    "price_range": [49, 399]
+  },
+  {
+    "category": "books",
+    "product_type": "Technical Handbook",
+    "specifications": [
+      "Python programming fundamentals",
+      "cloud computing architecture",
+      "relational database design",
+      "machine learning engineering"
+    ],
+    "features": [
+      "practical coding examples",
+      "step-by-step tutorials",
+      "real-world case studies",
+      "technical reference material"
+    ],
+    "use_cases": [
+      "professional development",
+      "technical interview preparation",
+      "independent learning",
+      "university coursework"
+    ],
+    "price_range": [19, 129]
+  },
+  {
+    "category": "gaming",
+    "product_type": "Mechanical Keyboard",
+    "specifications": [
+      "linear mechanical switches",
+      "tactile mechanical switches",
+      "clicky mechanical switches",
+      "low-profile mechanical switches"
+    ],
+    "features": [
+      "programmable RGB lighting",
+      "wireless connectivity",
+      "hot-swappable switches",
+      "customizable key mapping"
+    ],
+    "use_cases": [
+      "competitive gaming",
+      "software development",
+      "intensive typing",
+      "professional computer work"
+    ],
+    "price_range": [49, 249]
+  },
+  {
+    "category": "audio",
+    "product_type": "Headphones",
+    "specifications": [
+      "40 mm audio drivers",
+      "50 mm audio drivers",
+      "Bluetooth wireless connectivity",
+      "studio-grade wired connectivity"
+    ],
+    "features": [
+      "active noise cancellation",
+      "integrated microphone",
+      "adjustable padded headband",
+      "high-fidelity sound reproduction"
+    ],
+    "use_cases": [
+      "virtual meetings",
+      "music production",
+      "daily commuting",
+      "focused remote work"
+    ],
+    "price_range": [29, 499]
+  },
+  {
+    "category": "photography",
+    "product_type": "Digital Camera",
+    "specifications": [
+      "20-megapixel sensor",
+      "24-megapixel sensor",
+      "32-megapixel sensor",
+      "45-megapixel sensor"
+    ],
+    "features": [
+      "optical image stabilization",
+      "advanced autofocus",
+      "4K video recording",
+      "weather-resistant construction"
+    ],
+    "use_cases": [
+      "travel photography",
+      "professional portrait photography",
+      "video content creation",
+      "wildlife photography"
+    ],
+    "price_range": [299, 2999]
+  },
+  {
+    "category": "outdoor",
+    "product_type": "Camping Tent",
+    "specifications": [
+      "two-person capacity",
+      "four-person capacity",
+      "six-person capacity",
+      "eight-person capacity"
+    ],
+    "features": [
+      "waterproof rainfly",
+      "reinforced aluminum poles",
+      "ventilation mesh panels",
+      "quick assembly system"
+    ],
+    "use_cases": [
+      "weekend camping trips",
+      "mountain expeditions",
+      "family outdoor vacations",
+      "backpacking adventures"
+    ],
+    "price_range": [79, 699]
+  },
+  {
+    "category": "travel",
+    "product_type": "Travel Backpack",
+    "specifications": [
+      "20-liter storage capacity",
+      "30-liter storage capacity",
+      "40-liter storage capacity",
+      "50-liter storage capacity"
+    ],
+    "features": [
+      "padded laptop compartment",
+      "water-resistant fabric",
+      "adjustable shoulder straps",
+      "multiple organizational pockets"
+    ],
+    "use_cases": [
+      "business travel",
+      "daily commuting",
+      "international vacations",
+      "outdoor hiking"
+    ],
+    "price_range": [29, 249]
+  },
+  {
+    "category": "garden",
+    "product_type": "Garden Watering System",
+    "specifications": [
+      "10-meter irrigation hose",
+      "20-meter irrigation hose",
+      "30-meter irrigation hose",
+      "40-meter irrigation hose"
+    ],
+    "features": [
+      "programmable watering timer",
+      "adjustable water flow",
+      "weather-resistant connectors",
+      "water-saving drip mechanism"
+    ],
+    "use_cases": [
+      "vegetable garden irrigation",
+      "lawn maintenance",
+      "greenhouse cultivation",
+      "residential landscaping"
+    ],
+    "price_range": [29, 299]
+  },
+  {
+    "category": "pets",
+    "product_type": "Pet Feeder",
+    "specifications": [
+      "2-liter food capacity",
+      "4-liter food capacity",
+      "6-liter food capacity",
+      "8-liter food capacity"
+    ],
+    "features": [
+      "programmable feeding schedule",
+      "adjustable portion control",
+      "removable stainless steel bowl",
+      "backup battery support"
+    ],
+    "use_cases": [
+      "scheduled pet feeding",
+      "busy household routines",
+      "multi-pet households",
+      "short periods away from home"
+    ],
+    "price_range": [29, 249]
+  },
+  {
+    "category": "smart_home",
+    "product_type": "Security Camera",
+    "specifications": [
+      "1080p video resolution",
+      "2K video resolution",
+      "4K video resolution",
+      "wide-angle video coverage"
+    ],
+    "features": [
+      "motion detection",
+      "infrared night vision",
+      "two-way audio",
+      "local video storage"
+    ],
+    "use_cases": [
+      "residential security",
+      "small business monitoring",
+      "property entrance monitoring",
+      "indoor household monitoring"
+    ],
+    "price_range": [39, 399]
+  },
+  {
+    "category": "networking",
+    "product_type": "Wireless Router",
+    "specifications": [
+      "dual-band Wi-Fi 6",
+      "tri-band Wi-Fi 6E",
+      "dual-band Wi-Fi 7",
+      "tri-band Wi-Fi 7"
+    ],
+    "features": [
+      "mesh network support",
+      "advanced traffic management",
+      "guest network isolation",
+      "multiple Ethernet ports"
+    ],
+    "use_cases": [
+      "remote work connectivity",
+      "online gaming",
+      "high-definition media streaming",
+      "small office networking"
+    ],
+    "price_range": [59, 599]
+  },
+  {
+    "category": "storage",
+    "product_type": "External SSD",
+    "specifications": [
+      "512 GB storage capacity",
+      "1 TB storage capacity",
+      "2 TB storage capacity",
+      "4 TB storage capacity"
+    ],
+    "features": [
+      "high-speed USB connectivity",
+      "hardware encryption",
+      "shock-resistant enclosure",
+      "compact portable design"
+    ],
+    "use_cases": [
+      "software project backups",
+      "large multimedia file storage",
+      "professional video editing",
+      "portable business data storage"
+    ],
+    "price_range": [49, 499]
+  },
+  {
+    "category": "education",
+    "product_type": "Drawing Tablet",
+    "specifications": [
+      "6-inch active drawing area",
+      "10-inch active drawing area",
+      "13-inch interactive display",
+      "16-inch interactive display"
+    ],
+    "features": [
+      "pressure-sensitive stylus",
+      "customizable shortcut buttons",
+      "high-precision tracking",
+      "adjustable drawing surface"
+    ],
+    "use_cases": [
+      "digital illustration",
+      "online teaching",
+      "graphic design",
+      "academic note-taking"
+    ],
+    "price_range": [39, 899]
+  }
+]
