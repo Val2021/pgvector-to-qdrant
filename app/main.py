@@ -115,6 +115,7 @@ async def rag_endpoint(
         return await rag_service.answer(
             question=payload.question,
             top_k=payload.top_k,
+            filters=payload.filters,
         )
 
     except Exception as exc:
