@@ -58,3 +58,7 @@ mlartifacts/
 mlruns/
 mlflow.db
 mlflow.db-*
+
+# Generated evaluation snapshots
+results/baseline/data_integrity.json
+results/post_migration/data_integrity.json
