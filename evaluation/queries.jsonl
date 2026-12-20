@@ -1,0 +1,20 @@
+{"id":"Q01","scenario":"dense_search","question":"Find a laptop suitable for remote work.","top_k":5,"filters":{}}
+{"id":"Q02","scenario":"dense_search","question":"Find a comfortable chair for a home office.","top_k":5,"filters":{}}
+{"id":"Q03","scenario":"dense_search","question":"Find headphones for listening to music while traveling.","top_k":5,"filters":{}}
+{"id":"Q04","scenario":"dense_search","question":"Find equipment for indoor cycling workouts.","top_k":5,"filters":{}}
+{"id":"Q05","scenario":"dense_search","question":"Find a portable device for storing large files.","top_k":5,"filters":{}}
+{"id":"Q06","scenario":"category_filter","question":"Find a laptop for business productivity.","top_k":5,"filters":{"category":"electronics"}}
+{"id":"Q07","scenario":"category_filter","question":"Find a comfortable chair for long working hours.","top_k":5,"filters":{"category":"office"}}
+{"id":"Q08","scenario":"category_filter","question":"Find equipment for home fitness.","top_k":5,"filters":{"category":"sports"}}
+{"id":"Q09","scenario":"category_filter","question":"Find a camera for outdoor photography.","top_k":5,"filters":{"category":"photography"}}
+{"id":"Q10","scenario":"category_filter","question":"Find a device for backing up personal files.","top_k":5,"filters":{"category":"storage"}}
+{"id":"Q11","scenario":"combined_filters","question":"Find a laptop suitable for remote work.","top_k":5,"filters":{"category":"electronics","max_price":1500}}
+{"id":"Q12","scenario":"combined_filters","question":"Find a laptop for business productivity.","top_k":5,"filters":{"category":"electronics","min_price":1000,"max_price":2000}}
+{"id":"Q13","scenario":"combined_filters","question":"Find an affordable laptop for everyday use.","top_k":5,"filters":{"category":"electronics","max_price":1000}}
+{"id":"Q14","scenario":"combined_filters","question":"Find a laptop for academic research.","top_k":5,"filters":{"category":"electronics","min_price":1500}}
+{"id":"Q15","scenario":"combined_filters","question":"Find a laptop suitable for professional tasks.","top_k":5,"filters":{"category":"electronics","min_price":500,"max_price":2500}}
+{"id":"Q16","scenario":"no_matching_products","question":"Find products for professional use.","top_k":5,"filters":{"category":"nonexistent_category"}}
+{"id":"Q17","scenario":"no_matching_products","question":"Find a laptop for remote work.","top_k":5,"filters":{"category":"electronics","max_price":0}}
+{"id":"Q18","scenario":"no_matching_products","question":"Find a chair for a home office.","top_k":5,"filters":{"category":"office","min_price":1000000}}
+{"id":"Q19","scenario":"no_matching_products","question":"Find a product for everyday use.","top_k":5,"filters":{"category":"nonexistent_category","max_price":1000}}
+{"id":"Q20","scenario":"no_matching_products","question":"Find equipment for indoor workouts.","top_k":5,"filters":{"category":"sports","min_price":1000000}}
