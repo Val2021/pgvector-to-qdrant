@@ -11,14 +11,11 @@ class Settings(BaseSettings):
 
     # PostgreSQL
     postgres_host: str = "localhost"
-    postgres_port: int = 5433
+    postgres_port: int = 5434
     postgres_user: str = "postgres"
     postgres_password: str
-    postgres_db: str = "rag_db"
+    postgres_db: str = "ecommerce_db"
 
-    # Document processing
-    tokenizer_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    chunk_max_tokens: int = 500
 
     # Embeddings
     embedding_model: str = "rag-embeddings"
