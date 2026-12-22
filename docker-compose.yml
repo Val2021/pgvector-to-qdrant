@@ -11,15 +11,5 @@ services:
     volumes:
       - ecommerce_data:/var/lib/postgresql
 
-  qdrant:
-    image: qdrant/qdrant:v1.20.3
-    container_name: ecommerce-qdrant
-    ports:
-      - "127.0.0.1:6333:6333"
-      - "127.0.0.1:6334:6334"
-    volumes:
-      - ecommerce_qdrant_data:/qdrant/storage
-
 volumes:
   ecommerce_data:
-  ecommerce_qdrant_data:
