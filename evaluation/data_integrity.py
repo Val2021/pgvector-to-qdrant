@@ -1,6 +1,5 @@
 import asyncio
 import json
-import logging
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,11 +9,15 @@ import psycopg
 
 from psycopg.rows import dict_row
 from pgvector.psycopg import register_vector_async
+from evaluation.reporting import (
+    configure_logging,
+    print_header,
+    print_data_integrity_report,
+    print_success,
+)
 
 from app.config import settings
 
-
-logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 
@@ -144,56 +147,18 @@ def save_baseline(baseline: dict) -> None:
             allow_nan=False,
         )
 
-    logger.info(
-        "Baseline saved to: %s",
-        BASELINE_PATH,
-    )
-
-
 async def main() -> None:
 
-    logger.info(
-        "Starting pgvector data integrity evaluation."
+    print_header(
+        title="Data Integrity Evaluation",
+        subtitle="PostgreSQL + pgvector",
     )
 
     baseline = await capture_pgvector_baseline()
 
     summary = baseline["summary"]
 
-    logger.info(
-        "Total products: %d",
-        summary["total_products"],
-    )
-
-    logger.info(
-        "Embedded products: %d",
-        summary["embedded_products"],
-    )
-
-    logger.info(
-        "Missing embeddings: %d",
-        summary["missing_embeddings"],
-    )
-
-    logger.info(
-        "Expected embedding dimension: %d",
-        summary["expected_dimension"],
-    )
-
-    logger.info(
-        "Invalid dimensions: %d",
-        summary["invalid_dimensions"],
-    )
-
-    logger.info(
-        "Invalid vectors: %d",
-        summary["invalid_vectors"],
-    )
-
-    logger.info(
-        "Unique product IDs: %d",
-        summary["unique_ids"],
-    )
+    print_data_integrity_report(baseline)
 
     if (
         summary["total_products"] == 0
@@ -208,16 +173,13 @@ async def main() -> None:
 
     save_baseline(baseline)
 
-    logger.info(
-        "Pgvector baseline successfully captured."
+    print_success(
+        message="Pgvector data integrity baseline successfully captured.",
+        output_path=BASELINE_PATH.relative_to(BASE_DIR),
     )
-
 
 if __name__ == "__main__":
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s",
-    )
+    configure_logging()
 
     asyncio.run(main())

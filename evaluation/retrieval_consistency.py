@@ -12,6 +12,12 @@ from app.config import settings
 from app.embeddings import EmbeddingService
 from app.pgvector_store import PgvectorStore, create_pool
 from app.schemas import ProductFilters
+from evaluation.reporting import (
+    configure_logging,
+    print_header,
+    print_retrieval_report,
+    print_success,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -208,7 +214,7 @@ async def capture_pgvector_baseline() -> dict:
                 "products": retrieved_products,
             })
 
-            logger.info(
+            logger.debug(
                 "%s | %s | Retrieved: %d | "
                 "Filters: %s | Status: %s",
                 query_id,
@@ -273,16 +279,13 @@ def save_baseline(baseline: dict) -> None:
             allow_nan=False,
         )
 
-    logger.info(
-        "Baseline saved to: %s",
-        BASELINE_PATH,
-    )
 
 
 async def main() -> None:
 
-    logger.info(
-        "Starting pgvector retrieval consistency evaluation."
+    print_header(
+        title="Retrieval Evaluation",
+        subtitle="PostgreSQL + pgvector",
     )
 
     if BASELINE_PATH.exists():
@@ -292,40 +295,9 @@ async def main() -> None:
 
     baseline = await capture_pgvector_baseline()
 
-    summary = baseline["summary"]
+    print_retrieval_report(baseline)
 
-    logger.info(
-        "Total queries: %d",
-        summary["total_queries"],
-    )
-
-    logger.info(
-        "Passed queries: %d",
-        summary["passed_queries"],
-    )
-
-    logger.info(
-        "Failed queries: %d",
-        summary["failed_queries"],
-    )
-
-    logger.info(
-        "Unique query embeddings: %d",
-        summary["unique_query_embeddings"],
-    )
-
-    logger.info(
-        "Filter violations: %d",
-        summary["filter_violations"],
-    )
-
-    logger.info(
-        "Correct empty results: %d/%d",
-        summary["correct_empty_results"],
-        summary["expected_empty_queries"],
-    )
-
-    if summary["failed_queries"] > 0:
+    if baseline["summary"]["failed_queries"] > 0:
 
         raise RuntimeError(
             "Retrieval baseline validation failed."
@@ -333,16 +305,15 @@ async def main() -> None:
 
     save_baseline(baseline)
 
-    logger.info(
-        "Pgvector retrieval baseline successfully captured."
+    print_success(
+        message="Pgvector retrieval baseline successfully captured.",
+        output_path=BASELINE_PATH.relative_to(BASE_DIR),
     )
+
 
 
 if __name__ == "__main__":
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(message)s",
-    )
+    configure_logging()
 
     asyncio.run(main())
