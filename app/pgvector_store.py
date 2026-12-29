@@ -1,4 +1,5 @@
 from typing import Any
+from decimal import Decimal
 
 import psycopg
 from psycopg import sql
@@ -48,8 +49,8 @@ class PgvectorStore:
         top_k: int = settings.retrieval_top_k,
         *,
         category: str | None = None,
-        min_price: float | None = None,
-        max_price: float | None = None,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
     ) -> list[dict[str, Any]]:
 
         if len(query_embedding) != self.embedding_dimension:
