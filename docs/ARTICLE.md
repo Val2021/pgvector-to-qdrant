@@ -248,3 +248,239 @@ The script checks filter compliance, Top-K limits, duplicate results, and expect
 All 20 queries passed the defined validation criteria. However, only 18 unique query embeddings were generated because some scenarios reuse the same question with different metadata filters. Since filters are not part of the embedding generation process, an in-memory cache allows us to reuse embeddings and avoid redundant calls to the embedding model.
 
 The 100% success rate confirms the expected retrieval behavior under the defined validation criteria, rather than semantic retrieval accuracy.
+
+## Designing for Loose Coupling
+
+Before diving into the migration, let's take a closer look at how the application is structured and how its architectural design can simplify the replacement of the vector storage layer.
+
+The application separates RAG orchestration, embedding generation, retrieval, vector storage, and response generation into independent components.
+
+```mermaid
+flowchart TD
+    API("FastAPI — POST /rag<br/>app/main.py<br/>API entry point")
+    RAG("RAGService<br/>app/rag.py<br/>Orchestrates the RAG pipeline")
+    RET("Retriever<br/>app/retriever.py<br/>Coordinates vector retrieval")
+    LLM("LLMService<br/>app/llm.py<br/>Generates responses")
+    EMB("EmbeddingService<br/>app/embeddings.py<br/>Generates embeddings")
+
+    subgraph Storage["Vector Storage Layer"]
+        VS("«Protocol» VectorStore<br/>app/retriever.py<br/>Defines the search contract")
+        PG("PgvectorStore<br/>app/pgvector_store.py<br/>Implements vector search and filtering")
+        DB[("PostgreSQL + pgvector<br/>Products and embeddings")]
+
+        PG -. Structural conformance .-> VS
+        PG --> DB
+    end
+
+    subgraph Gateway["MLflow AI Gateway"]
+        E("rag-embeddings<br/>Cohere")
+        C("rag-chat<br/>Gemini")
+    end
+
+    API --> RAG
+    RAG --> RET
+    RAG --> LLM
+    RET --> EMB
+    RET --> VS
+    EMB --> E
+    LLM --> C
+
+    classDef application fill:#e8eef8,stroke:#7890b5,color:#20344e,stroke-width:1px
+    classDef abstraction fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef implementation fill:#dbeafe,stroke:#3977a8,color:#1e3a5f
+    classDef model fill:#f1f5f9,stroke:#94a3b8,color:#334155
+
+    class API,RAG,RET,LLM,EMB application
+    class VS abstraction
+    class PG,DB implementation
+    class E,C model
+
+    style Storage fill:#eff6ff,stroke:#93b4d8,color:#1e3a5f,stroke-width:1px
+    style Gateway fill:#f8fafc,stroke:#cbd5e1,color:#334155
+```
+
+*Figure 5 — RAG application architecture with an abstract vector storage layer.*
+
+### Defining a Contract with Python Protocol
+
+One of the key elements of this architecture is the `VectorStore` interface, defined in [`app/retriever.py`](../app/retriever.py) using Python's `Protocol`, introduced by [PEP 544](https://peps.python.org/pep-0544/).
+
+```python
+class VectorStore(Protocol):
+
+    async def search(
+        self,
+        query_embedding: list[float],
+        *,
+        category: str | None = None,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
+        top_k: int,
+    ) -> list[dict[str, Any]]:
+        ...
+```
+
+Python's `Protocol` supports structural subtyping, which means that a class can satisfy an interface without explicitly inheriting from it. In our application, `VectorStore` defines what a vector storage implementation must provide, without specifying how the search should be performed.
+
+The current implementation, [`PgvectorStore`](../app/pgvector_store.py), handles vector similarity search and metadata filtering using PostgreSQL with pgvector.
+
+### Dependency Injection in Practice
+
+The `Retriever` receives its dependencies through its constructor:
+
+```python
+class Retriever:
+
+    def __init__(
+        self,
+        store: VectorStore,
+        embedding_service: EmbeddingService,
+    ) -> None:
+
+        self.store = store
+        self.embedding_service = embedding_service
+```
+
+Notice that the `Retriever` depends on the `VectorStore` abstraction rather than on a specific vector database implementation.
+
+Its responsibility is to generate the query embedding and delegate the search to the injected vector store.
+
+```python
+query_embedding = await (
+    self.embedding_service.embed_query(query)
+)
+
+results = await self.store.search(
+    query_embedding=query_embedding,
+    top_k=top_k,
+    category=filters.category,
+    min_price=filters.min_price,
+    max_price=filters.max_price,
+)
+```
+
+This separation allows us to introduce a different vector storage implementation without changing the retrieval orchestration itself.
+
+### Connecting the Components
+
+The concrete implementations are instantiated and connected in [`app/main.py`](../app/main.py), within FastAPI's `lifespan` function.
+
+```python
+store = PgvectorStore(pool=pool)
+
+embedding_service = EmbeddingService(
+    client=embedding_client,
+)
+
+retriever = Retriever(
+    store=store,
+    embedding_service=embedding_service,
+)
+
+llm_service = LLMService(
+    client=llm_client,
+)
+
+app.state.rag_service = RAGService(
+    retriever=retriever,
+    llm_service=llm_service,
+)
+```
+
+This part of the application acts as the Composition Root, where concrete dependencies are created and connected. The lifespan function also manages the lifecycle of asynchronous resources, such as database connections and HTTP clients.
+
+By combining structural subtyping, dependency injection, and separation of concerns, we can reduce the impact of infrastructure changes on the application logic.
+
+With this architecture in place, we can now move forward with the migration of our vector storage layer.
+
+## What Are We Actually Migrating?
+
+Before moving forward, it is important to clarify that we are not replacing PostgreSQL entirely. Instead, we are migrating a specific responsibility within our application: vector storage and retrieval.
+
+PostgreSQL will continue to manage the relational data, including customers, products, invoices, and invoice items, while Qdrant will take over vector similarity search and metadata filtering.
+
+```mermaid
+%%{init: {"flowchart": {"padding": 20, "wrappingWidth": 240, "nodeSpacing": 35, "rankSpacing": 100}}}%%
+
+flowchart LR
+    subgraph PG["PostgreSQL — Relational Database"]
+        direction TB
+        C("Customers")
+        P("Products")
+        I("Invoices")
+        II("Invoice Items")
+    end
+
+    subgraph QD["Qdrant — Vector Database"]
+        direction TB
+        ID("Product IDs")
+        V("Embedding Vectors")
+        M("Product Metadata")
+    end
+
+    P -->|"Vector and metadata<br/>migration"| QD
+
+    classDef relational fill:#dbeafe,stroke:#3977a8,color:#1e3a5f
+    classDef vector fill:#ffe4e6,stroke:#e11d48,color:#881337
+
+    class C,P,I,II relational
+    class ID,V,M vector
+
+    style PG fill:#eff6ff,stroke:#93b4d8,color:#1e3a5f
+    style QD fill:#fff1f2,stroke:#fda4af,color:#881337
+```
+
+*Figure 6 — Migration scope and complementary database responsibilities.*
+
+The migration will include the following data from the `products` table:
+
+| Field | Purpose in Qdrant |
+|---|---|
+| `id` | Point identifier |
+| `embedding` | Existing 1536-dimensional vector |
+| `name` | Product information |
+| `description` | Context for response generation |
+| `category` | Metadata filtering |
+| `price` | Numeric range filtering |
+
+By transferring the existing embeddings directly, we avoid the computational cost and API calls associated with regenerating document embeddings. We also preserve the embedding model and similarity metric used by the original application.
+
+With the migration scope defined, let's explore the official tool provided by Qdrant to perform this transition.
+
+## Introducing the Qdrant Migration Tool
+
+Qdrant provides an official open-source [Migration Tool](https://github.com/qdrant/migration), implemented in Go, that supports data migration from different databases, including Pinecone, Milvus, Weaviate, Elasticsearch, MongoDB, and PostgreSQL with pgvector.
+
+The tool is available as a standalone binary and a Docker container image, and supports resumable transfers in case of interruptions.
+
+If we explore the repository, we can find the PostgreSQL migration implementation in [`cmd/migrate_from_pg.go`](https://github.com/qdrant/migration/blob/main/cmd/migrate_from_pg.go).
+
+This implementation is responsible for:
+
+- Establishing connections to PostgreSQL and Qdrant.
+- Discovering vector columns and their dimensions.
+- Preparing the target collection.
+- Converting PostgreSQL rows into Qdrant points, vectors, and payloads.
+- Processing and transferring data in batches.
+- Managing migration checkpoints and verifying the final point count.
+
+Fortunately, we don't need to implement this migration logic ourselves. Qdrant provides a CLI that allows us to configure and execute the migration directly.
+
+The following example is available in the [official repository documentation](https://github.com/qdrant/migration#from-postgres):
+
+```bash
+docker run --net=host --rm -it \
+    registry.cloud.qdrant.io/library/qdrant-migration pg \
+    --pg.url 'postgres://user:password@source-hostname:5432/dbname' \
+    --pg.table 'your_table' \
+    --pg.key-column 'id' \
+    --qdrant.url 'http://target-hostname:6334' \
+    --qdrant.collection 'target-collection' \
+    --migration.batch-size 64
+```
+
+For our lab, we will adapt this command into a reusable Bash script, using environment variables to manage connection settings and credentials.
+
+Before running the migration, let's prepare our Qdrant environment.
+
+
