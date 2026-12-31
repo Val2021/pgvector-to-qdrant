@@ -483,4 +483,394 @@ For our lab, we will adapt this command into a reusable Bash script, using envir
 
 Before running the migration, let's prepare our Qdrant environment.
 
+## Preparing the Qdrant Environment
 
+For this lab, we created a Free Tier cluster on [Qdrant Cloud](https://cloud.qdrant.io/), named `hybrid-lab`.
+
+Once the cluster is available, we can access its endpoint, manage API keys, and explore collections through the Cluster UI.
+
+![Qdrant Cloud Cluster](images/06-qdrant-cluster-hybrid-labs.png)
+
+*Figure 7 — Qdrant Cloud Free Tier cluster overview.*
+
+To connect to Qdrant, we need the cluster endpoint and an API key. We will store these values as environment variables in our `.env` file:
+
+```dotenv
+QDRANT_URL=https://your-cluster-endpoint
+QDRANT_API_KEY=your-api-key
+```
+
+These environment variables will be used by both the migration script and the application to establish a connection with Qdrant.
+
+Make sure to keep your credentials secure and never commit the `.env` file to your repository.
+
+With our Qdrant environment ready, let's prepare the migration script.
+
+## Creating the Migration Script
+
+Instead of running the migration command directly from the terminal, we will create a reusable Bash script based on the CLI example provided by Qdrant.
+
+### Configuring Environment Variables
+
+To keep connection settings and credentials separate from the migration logic, we will use environment variables defined in our `.env` file.
+
+```dotenv
+# Qdrant Cloud
+QDRANT_URL=https://your-cluster-endpoint:6334
+QDRANT_API_KEY=your-api-key
+
+# Migration
+PG_URL=postgres://postgres:your-password@localhost:5434/ecommerce_db
+```
+
+The `PG_URL` variable contains the connection string for our source PostgreSQL database, while `QDRANT_URL` and `QDRANT_API_KEY` provide the connection and authentication settings for the target Qdrant cluster.
+
+Unlike our Python application, which uses Pydantic Settings to load environment variables from a `.env` file, Bash does not load this file automatically. We will need to handle this explicitly when preparing our migration script.
+
+We will also update the `.env.example` file with placeholder values to make the lab easier to reproduce without exposing credentials.
+
+### Building the Migration Script
+
+Based on the CLI example provided by Qdrant, we created a reusable Bash script, available in [`migration/migrate.sh`](../migration/migrate.sh), adapted to our application's database configuration and migration requirements.
+
+```bash
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+docker run --net=host --rm \
+    registry.cloud.qdrant.io/library/qdrant-migration \
+    pg \
+    --pg.url "${PG_URL:?PG_URL is required}" \
+    --pg.table "products" \
+    --pg.key-column "id" \
+    --qdrant.url "${QDRANT_URL:?QDRANT_URL is required}" \
+    --qdrant.api-key "${QDRANT_API_KEY:?QDRANT_API_KEY is required}" \
+    --qdrant.collection "products" \
+    --qdrant.distance-metric "embedding=cosine" \
+    --migration.create-collection \
+    --migration.batch-size 64 \
+    --migration.num-workers 1
+```
+
+Let's take a closer look at the main configuration parameters:
+
+| Parameter | Description |
+|---|---|
+| `--net=host` | Allows the container to access our local PostgreSQL instance through the host network. |
+| `--rm` | Removes the container after execution. |
+| `--pg.url` | Source PostgreSQL connection string. |
+| `--pg.table` | Source table containing products and embeddings. |
+| `--pg.key-column` | Column used to identify each source record. |
+| `--qdrant.url` | Target Qdrant cluster endpoint. |
+| `--qdrant.api-key` | Authentication key for Qdrant Cloud. |
+| `--qdrant.collection` | Target collection name. |
+| `--qdrant.distance-metric` | Configures cosine similarity for the named vector `embedding`. |
+| `--migration.create-collection` | Enables automatic creation of the target collection. |
+| `--migration.batch-size` | Processes records in batches of 64. |
+| `--migration.num-workers` | Uses a single worker for the migration. |
+
+The script also uses `set -euo pipefail` for stricter error handling and the `${VARIABLE:?message}` syntax to ensure that required environment variables are defined and not empty.
+
+### Running the Migration
+
+From the project root, we executed the migration script:
+
+```bash
+bash migration/migrate.sh
+```
+
+However, our first attempt failed because the environment variables defined in the `.env` file had not been exported to the shell environment.
+
+![Missing Environment Variables](images/07-set-variables.png)
+
+*Figure 8 — Migration script interrupted due to a missing environment variable.*
+
+To resolve this, we explicitly loaded and exported the variables from our shell-compatible `.env` file:
+
+```bash
+set -a
+source .env
+set +a
+```
+
+The `set -a` command enables automatic variable exporting, `source .env` loads the configuration, and `set +a` disables automatic exporting.
+
+With the environment variables available, we executed the migration script again:
+
+```bash
+bash migration/migrate.sh
+```
+
+![Running the Qdrant Migration CLI](images/08-running-migration-cli.png)
+
+*Figure 9 — Successful migration from PostgreSQL to Qdrant Cloud.*
+
+The migration tool automatically created the `products` collection and transferred all 1,000 records in approximately 16 seconds, without regenerating the existing embeddings.
+
+However, a successful migration does not necessarily guarantee that all data types and metadata have been preserved correctly.
+
+Let's take a closer look at the migrated data in Qdrant.
+
+## Inspecting the Migrated Data
+
+After running the migration script, we can access the Qdrant Cluster UI and inspect the newly created `products` collection.
+
+![Qdrant Products Collection](images/09-qdrant-collection.png)
+
+*Figure 10 — Products collection automatically created by the Qdrant Migration Tool.*
+
+The collection contains 1,000 points, matching the number of products in our source PostgreSQL table. We can also confirm that the vector configuration matches our original setup:
+
+| Property | Configuration |
+|---|---|
+| Collection | `products` |
+| Points | 1,000 |
+| Named vector | `embedding` |
+| Vector dimensions | 1536 |
+| Distance metric | Cosine |
+
+Both the original embedding dimensionality and the cosine distance metric were preserved, without requiring us to regenerate the embeddings.
+
+### Inspecting Points and Payloads
+
+By opening the collection and navigating to the Points tab, we can inspect how individual PostgreSQL records were represented in Qdrant.
+
+![Inspecting Qdrant Payload](images/10-qdrant-price.png)
+
+*Figure 11 — Migrated point showing the payload, vector configuration, and an unexpected price representation.*
+
+Each point contains three main components:
+
+- **Point ID:** A UUID generated by the migration tool.
+- **Vector:** The existing product embedding, stored as a named vector called `embedding`.
+- **Payload:** Product metadata, including the original product ID, name, description, category, and price.
+
+For example, the payload of product `142` is represented as follows:
+
+```json
+{
+    "description": "Office Chair with adjustable headrest and armrests. Features reinforced steel base. Designed for extended computer work.",
+    "category": "office",
+    "name": "BlueRiver Office Chair 00142",
+    "price": "{10700 -2 false finite true}",
+    "id": 142
+}
+```
+
+Notice that the original product ID is preserved in the payload, independently of the UUID used as the Qdrant Point ID.
+
+### Identifying a Data Type Incompatibility
+
+Although the migration completed successfully, inspecting the payload revealed an unexpected representation of the `price` field.
+
+Instead of being stored as a numeric value such as `107.00`, the price was stored as a string:
+
+```json
+"price": "{10700 -2 false finite true}"
+```
+
+This is particularly important for our RAG application because price is used as a structured metadata filter. Storing it as a string prevents Qdrant from applying numeric range filters to this field as intended.
+
+This finding highlights an important aspect of database migration: successfully transferring records does not necessarily mean that their data types and semantics have been preserved.
+
+Before integrating Qdrant into our application, we need to understand why this conversion occurred and how to address it.
+
+## Handling Data Type Incompatibilities
+
+### Understanding the Source Data Type
+
+To understand why the `price` field was stored as a string in Qdrant, let's first take a look at its original definition in PostgreSQL.
+
+![PostgreSQL Price Column](images/11-price-column.png)
+
+*Figure 12 — Original price column defined as NUMERIC(12,2) in PostgreSQL.*
+
+The `price` column uses `NUMERIC(12,2)`, which provides exact decimal precision and is particularly suitable for monetary values in transactional databases.
+
+However, PostgreSQL and Qdrant have different data type systems. To understand how this difference affected our migration, let's take a closer look at the source code of the migration tool.
+
+### Investigating the Root Cause
+
+In the Qdrant Migration Tool repository, the [`cmd/migrate_from_pg.go`](https://github.com/qdrant/migration/blob/main/cmd/migrate_from_pg.go) file contains a function called `sanitizeValue()`, responsible for adapting values received from PostgreSQL into types supported by the Qdrant Go Client.
+
+Two parts of this function caught my attention:
+
+```go
+case nil, bool, int, int32, int64, uint, uint32, uint64, float32, float64, string, []byte:
+    return v
+```
+
+```go
+default:
+    return fmt.Sprint(v)
+```
+
+The PostgreSQL `NUMERIC` type can be represented by the `pgx` driver as a `pgtype.Numeric` structure. Since this type is not explicitly handled by `sanitizeValue()`, it falls into the default case, which converts the value into a string.
+
+This explains the unexpected representation observed in our migrated payload:
+
+```json
+"price": "{10700 -2 false finite true}"
+```
+
+The original numeric value can be reconstructed from its coefficient and decimal exponent:
+
+```
+10700 × 10⁻² = 107.00
+```
+
+To further investigate this behavior, I also explored the [`qdrant/value_map.go`](https://github.com/qdrant/go-client/blob/cf8426be6063135411fe063e062cfac5b57c2ceb/qdrant/value_map.go#L29-L44) file in the Qdrant Go Client repository.
+
+The documentation of the `NewValueMap()` function describes how Go types are mapped to Qdrant's gRPC value types.
+
+| Go Type | Qdrant gRPC Type |
+|---|---|
+| `int`, `int32`, `int64` | `IntegerValue` |
+| `float32`, `float64` | `DoubleValue` |
+| `string` | `StringValue` |
+
+There is no direct mapping for `pgtype.Numeric`. However, both `float32` and `float64` are explicitly supported.
+
+These findings suggest that we can address the incompatibility by adapting the source data type before it reaches the migration tool.
+
+### Using a SQL View as a Data Adaptation Layer
+
+One possible solution would be to change the original PostgreSQL column to `DOUBLE PRECISION`. However, this would introduce floating-point representation into a relational model designed to store monetary values with exact decimal precision.
+
+Instead, we decided to preserve the original table and introduce a SQL View as a data adaptation layer.
+
+We created the file [`migration/create_migration_view.sql`](../migration/create_migration_view.sql) with the following definition:
+
+```sql
+CREATE OR REPLACE VIEW products_migration_view AS
+SELECT
+    id,
+    name,
+    description,
+    category,
+    price::DOUBLE PRECISION AS price,
+    embedding
+FROM products;
+```
+
+The view exposes the same products, metadata, and embeddings while converting the `price` column into a type that is compatible with the migration tool.
+
+```mermaid
+flowchart TD
+    subgraph PG["PostgreSQL"]
+        T("products<br/>price: NUMERIC(12,2)")
+        V("products_migration_view<br/>price: DOUBLE PRECISION")
+        T --> V
+    end
+
+    V --> G("Go PostgreSQL Driver<br/>float64")
+    G --> S("sanitizeValue()<br/>Returns the numeric value")
+    S --> C("Qdrant Go Client<br/>DoubleValue")
+    C --> Q("Qdrant Payload<br/>price: 107.0")
+
+    classDef source fill:#dbeafe,stroke:#7890b5,color:#20344e
+    classDef adaptation fill:#fef3c7,stroke:#d97706,color:#92400e
+    classDef migration fill:#e8eef8,stroke:#7890b5,color:#20344e
+    classDef target fill:#ffe4e6,stroke:#db7093,color:#881337
+
+    class T source
+    class V adaptation
+    class G,S,C migration
+    class Q target
+
+    style PG fill:#eff6ff,stroke:#93b4d8,color:#1e3a5f
+```
+
+*Figure 13 — Expected data type conversion using a SQL View as a data adaptation layer.*
+
+This approach allows us to:
+
+- Preserve exact decimal precision in the original PostgreSQL table.
+- Avoid modifying the relational database schema.
+- Reuse existing embeddings without duplicating the source data.
+- Use a numeric payload compatible with Qdrant's range filters.
+- Continue using the official migration tool without modifying its source code.
+
+Although floating-point values do not provide exact decimal precision, they are a practical choice for our retrieval and filtering use case. PostgreSQL remains the source of truth for monetary values and transactional operations.
+
+Let's now test this approach by running the migration again using the SQL View as our data source.
+
+### Using a SQL View as a Data Adaptation Layer
+
+Instead of modifying the original PostgreSQL schema or the source code of the migration tool, we decided to introduce a SQL View as a data adaptation layer.
+
+Since PostgreSQL remains responsible for transactional operations, preserving the original `NUMERIC(12,2)` column is important for maintaining exact decimal precision. In Qdrant, however, the price will primarily be used for retrieval and metadata filtering, making a floating-point representation a practical choice for our use case.
+
+We created the file [`migration/create_migration_view.sql`](../migration/create_migration_view.sql) with the following definition:
+
+```sql
+CREATE OR REPLACE VIEW products_migration_view AS
+SELECT
+    id,
+    name,
+    description,
+    category,
+    price::DOUBLE PRECISION AS price,
+    embedding
+FROM products;
+```
+
+The view exposes the original products, metadata, and embeddings while converting the `price` column to `DOUBLE PRECISION`. This allows the PostgreSQL driver to return a `float64` value, which is supported by both the migration tool and the Qdrant Go Client.
+
+This approach provides several advantages:
+
+- Preserves the original relational database schema and decimal precision.
+- Avoids physically duplicating products and embeddings in PostgreSQL.
+- Introduces an explicit data type conversion.
+- Requires no changes to the official migration tool.
+- Provides a numeric representation compatible with Qdrant's range filters.
+
+### Running the Migration Again
+
+After creating the view in PostgreSQL, we updated two parameters in our [`migration/migrate.sh`](../migration/migrate.sh) script:
+
+```bash
+--pg.table "products_migration_view" \
+```
+
+```bash
+--qdrant.collection "products_from_view" \
+```
+
+We decided to create a separate collection rather than overwrite the existing one, allowing us to compare the results of both migration strategies.
+
+With these changes in place, we executed the migration script again.
+
+![Qdrant Collections After Migration](images/14-migration-new-script.png)
+
+*Figure 14 — Qdrant collections created through direct migration and migration using a SQL View.*
+
+Both collections report 1,000 points and share the same vector configuration, including the named vector `embedding`, 1536 dimensions, and the cosine distance metric.
+
+### Validating the New Price Representation
+
+By inspecting the payloads in the `products_from_view` collection, we can confirm that the price is now represented as a numeric value rather than a string.
+
+![Qdrant Numeric Price Representation](images/13-qdrant-new-price-format.png)
+
+*Figure 15 — Product payloads showing the numeric price representation after migration through the SQL View.*
+
+For example, let's compare the representation of product `142` before and after introducing the view:
+
+| Property | Direct Migration | Migration Using SQL View |
+|---|---|---|
+| Source | `products` | `products_migration_view` |
+| PostgreSQL price type | `NUMERIC(12,2)` | `DOUBLE PRECISION` |
+| Qdrant collection | `products` | `products_from_view` |
+| Price representation | `"{10700 -2 false finite true}"` | `107` |
+| Payload value type | String | Numeric |
+| Numeric range filtering compatibility | No | Yes |
+
+The second product shown in Figure 15 also demonstrates that fractional prices, such as `54.91`, are now represented as numeric values.
+
+By introducing a simple SQL View, we addressed the observed data type incompatibility without modifying the original database schema, regenerating embeddings, or changing the migration tool.
+
+This approach also reinforces the complementary responsibilities of both databases: PostgreSQL remains the source of truth for transactional and monetary data, while Qdrant provides vector search and metadata filtering capabilities.
+
+With the migrated data now available in a compatible format, we can move on to integrating Qdrant into our RAG application.
