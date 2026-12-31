@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.2
     llm_max_tokens: int = 1024
 
+    # Qdrant Cloud
+    qdrant_url: str
+    qdrant_api_key: str
+    qdrant_collection: str
+    qdrant_vector_name: str
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore",
