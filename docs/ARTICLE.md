@@ -874,3 +874,130 @@ By introducing a simple SQL View, we addressed the observed data type incompatib
 This approach also reinforces the complementary responsibilities of both databases: PostgreSQL remains the source of truth for transactional and monetary data, while Qdrant provides vector search and metadata filtering capabilities.
 
 With the migrated data now available in a compatible format, we can move on to integrating Qdrant into our RAG application.
+
+
+## Integrating Qdrant into the RAG Application
+
+Now that our product data and embeddings have been migrated to Qdrant, it's time to integrate the new vector database into our RAG application.
+
+This is where the benefits of the loosely coupled architecture discussed earlier become more evident. Instead of rewriting the RAG pipeline, our goal is to introduce a new vector storage implementation that conforms to the existing `VectorStore` protocol.
+
+### Configuring the Qdrant Python Client
+
+We first installed the official [Qdrant Python Client](https://github.com/qdrant/qdrant-client) using `uv`, our project's dependency manager:
+
+```bash
+uv add qdrant-client
+```
+
+This updates both `pyproject.toml` and `uv.lock`, ensuring that the dependency is registered and its resolved version is recorded.
+
+Since our application already follows an asynchronous architecture, we will use `AsyncQdrantClient` to interact with Qdrant Cloud.
+
+In addition to the connection settings introduced during the migration, we added two new environment variables:
+
+```dotenv
+QDRANT_COLLECTION=products_from_view
+QDRANT_VECTOR_NAME=embedding
+```
+
+These variables allow us to configure the target collection and named vector without hardcoding them into the application. We also updated `.env.example` with the corresponding placeholders.
+
+Next, we extended our existing `Settings` class in [`app/config.py`](../app/config.py):
+
+```python
+# Qdrant Cloud
+qdrant_url: str
+qdrant_api_key: str
+qdrant_collection: str
+qdrant_vector_name: str
+```
+
+By continuing to use Pydantic Settings, we preserve the application's centralized configuration approach.
+
+### Validating the Connection to Qdrant Cloud
+
+Before implementing the new vector storage layer, we performed an independent connection test using `AsyncQdrantClient`, with gRPC as the preferred communication protocol.
+
+```python
+client = AsyncQdrantClient(
+    url=settings.qdrant_url,
+    api_key=settings.qdrant_api_key,
+    grpc_port=6334,
+    prefer_grpc=True,
+)
+
+try:
+    info = await client.get_collection(
+        collection_name=settings.qdrant_collection,
+    )
+finally:
+    await client.close()
+```
+
+The connection was successful, allowing us to retrieve and inspect the collection configuration.
+
+| Property | Result |
+|---|---|
+| Connection | Successful |
+| Collection | `products_from_view` |
+| Collection status | Green |
+| Points | 1,000 |
+| Named vector | `embedding` |
+| Vector dimensions | 1536 |
+| Distance metric | Cosine |
+
+With the connection established and the collection configuration verified, our next step is to prepare Qdrant for efficient metadata filtering.
+
+
+### Creating Payload Indexes
+
+Our RAG application combines semantic search with structured metadata filtering. While vector similarity helps us retrieve semantically relevant products, metadata filters allow us to restrict the results based on specific conditions, such as product category and price range.
+
+Similar to the indexes used in PostgreSQL, Qdrant provides payload indexes to improve filtering efficiency. These indexes also help the query planner estimate filter cardinality and select an appropriate search strategy.
+
+Based on the existing filtering requirements of our application, we created two payload indexes:
+
+| Field | Index type | Purpose |
+|---|---|---|
+| `category` | `KEYWORD` | Exact-match filtering |
+| `price` | `FLOAT` | Numeric range filtering |
+
+This is also where our previous decision to convert the `price` field from `NUMERIC` to `DOUBLE PRECISION` through a PostgreSQL view becomes particularly important. By migrating the price as a numeric value rather than a string, we can correctly apply numeric range filters in Qdrant.
+
+To keep infrastructure provisioning separate from application logic, we created a dedicated script, [`migration/create_payload_indexes.py`](../migration/create_payload_indexes.py), using the asynchronous Qdrant client.
+
+The following code represents the core index creation logic:
+
+```python
+indexes = {
+    "category": models.PayloadSchemaType.KEYWORD,
+    "price": models.PayloadSchemaType.FLOAT,
+}
+
+for field_name, field_schema in indexes.items():
+    result = await client.create_payload_index(
+        collection_name=settings.qdrant_collection,
+        field_name=field_name,
+        field_schema=field_schema,
+        wait=True,
+    )
+```
+
+We executed the script from the project root:
+
+```bash
+uv run python -m migration.create_payload_indexes
+```
+
+Both index creation operations completed successfully. We then verified the collection configuration directly in the Qdrant Cloud dashboard.
+
+![Payload indexes created in Qdrant Cloud](images/15-indexes-created.png)
+
+*Figure 15 — Payload indexes for category and price, covering all 1,000 points in the collection.*
+
+For our laboratory of 1,000 products, we do not expect a significant performance improvement. However, in larger collections, payload indexing can make a substantial difference, especially when dealing with highly selective filters.
+
+The purpose of this step is not to demonstrate performance gains, but to prepare our collection for efficient metadata filtering and establish a configuration closer to a production environment.
+
+With the payload indexes in place, we can now validate the filtering behavior directly in Qdrant before integrating it into our RAG application.
