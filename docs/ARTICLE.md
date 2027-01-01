@@ -29,7 +29,7 @@ For this lab, we will focus on the `products` table, where relational data and v
 
 Each product has a 1,536-dimensional embedding generated from its `name` and `description` fields.
 
-The embedding generation process is implemented in [`ingestion/embed_products.py`](ingestion/embed_products.py).
+The embedding generation process is implemented in [`../ingestion/embed_products.py`](../ingestion/embed_products.py).
 
 The following code snippet illustrates how the two fields are combined before being sent to the embedding service:
 
@@ -53,7 +53,7 @@ For vector retrieval, the application uses an HNSW (Hierarchical Navigable Small
 
 A B-tree index is also defined on the `category` column to support relational filtering.
 
-The index definitions are available in [`database/vector_indexes.sql`](database/vector_indexes.sql).
+The index definitions are available in [`../database/vector_indexes.sql`](../database/vector_indexes.sql).
 
 ```sql
 CREATE INDEX IF NOT EXISTS idx_products_embedding_hnsw
@@ -436,7 +436,7 @@ The migration will include the following data from the `products` table:
 
 | Field | Purpose in Qdrant |
 |---|---|
-| `id` | Point identifier |
+| `id` | Original product identifier preserved in the payload |
 | `embedding` | Existing 1536-dimensional vector |
 | `name` | Product information |
 | `description` | Context for response generation |
@@ -736,9 +736,9 @@ These findings suggest that we can address the incompatibility by adapting the s
 
 ### Using a SQL View as a Data Adaptation Layer
 
-One possible solution would be to change the original PostgreSQL column to `DOUBLE PRECISION`. However, this would introduce floating-point representation into a relational model designed to store monetary values with exact decimal precision.
+One possible solution would be to change the original PostgreSQL column from `NUMERIC(12,2)` to `DOUBLE PRECISION`. However, this would introduce floating-point representation into a relational model designed to store monetary values with exact decimal precision.
 
-Instead, we decided to preserve the original table and introduce a SQL View as a data adaptation layer.
+Instead of modifying the original database schema or the source code of the migration tool, we decided to introduce a SQL View as a data adaptation layer.
 
 We created the file [`migration/create_migration_view.sql`](../migration/create_migration_view.sql) with the following definition:
 
@@ -754,7 +754,7 @@ SELECT
 FROM products;
 ```
 
-The view exposes the same products, metadata, and embeddings while converting the `price` column into a type that is compatible with the migration tool.
+The view exposes the original products, metadata, and embeddings while converting the `price` column to `DOUBLE PRECISION`. This allows the PostgreSQL driver to return a `float64` value, which is supported by both the migration tool and the Qdrant Go Client.
 
 ```mermaid
 flowchart TD
@@ -784,47 +784,17 @@ flowchart TD
 
 *Figure 13 — Expected data type conversion using a SQL View as a data adaptation layer.*
 
-This approach allows us to:
-
-- Preserve exact decimal precision in the original PostgreSQL table.
-- Avoid modifying the relational database schema.
-- Reuse existing embeddings without duplicating the source data.
-- Use a numeric payload compatible with Qdrant's range filters.
-- Continue using the official migration tool without modifying its source code.
-
-Although floating-point values do not provide exact decimal precision, they are a practical choice for our retrieval and filtering use case. PostgreSQL remains the source of truth for monetary values and transactional operations.
-
-Let's now test this approach by running the migration again using the SQL View as our data source.
-
-### Using a SQL View as a Data Adaptation Layer
-
-Instead of modifying the original PostgreSQL schema or the source code of the migration tool, we decided to introduce a SQL View as a data adaptation layer.
-
-Since PostgreSQL remains responsible for transactional operations, preserving the original `NUMERIC(12,2)` column is important for maintaining exact decimal precision. In Qdrant, however, the price will primarily be used for retrieval and metadata filtering, making a floating-point representation a practical choice for our use case.
-
-We created the file [`migration/create_migration_view.sql`](../migration/create_migration_view.sql) with the following definition:
-
-```sql
-CREATE OR REPLACE VIEW products_migration_view AS
-SELECT
-    id,
-    name,
-    description,
-    category,
-    price::DOUBLE PRECISION AS price,
-    embedding
-FROM products;
-```
-
-The view exposes the original products, metadata, and embeddings while converting the `price` column to `DOUBLE PRECISION`. This allows the PostgreSQL driver to return a `float64` value, which is supported by both the migration tool and the Qdrant Go Client.
-
 This approach provides several advantages:
 
-- Preserves the original relational database schema and decimal precision.
-- Avoids physically duplicating products and embeddings in PostgreSQL.
-- Introduces an explicit data type conversion.
+- Preserves the original relational database schema and exact decimal precision.
+- Introduces an explicit data type conversion at the migration boundary.
+- Reuses existing embeddings without physically duplicating the source data.
+- Provides a numeric payload compatible with Qdrant's range filters.
 - Requires no changes to the official migration tool.
-- Provides a numeric representation compatible with Qdrant's range filters.
+
+Although floating-point values do not provide exact decimal precision, they are a practical choice for our retrieval and filtering use case. PostgreSQL remains the source of truth for monetary values and transactional operations, while Qdrant handles vector search and metadata filtering.
+
+Let's now test this approach by running the migration again using the SQL View as our data source.
 
 ### Running the Migration Again
 
@@ -1001,3 +971,163 @@ For our laboratory of 1,000 products, we do not expect a significant performance
 The purpose of this step is not to demonstrate performance gains, but to prepare our collection for efficient metadata filtering and establish a configuration closer to a production environment.
 
 With the payload indexes in place, we can now validate the filtering behavior directly in Qdrant before integrating it into our RAG application.
+
+Before integrating Qdrant into our application, we performed a preliminary validation of metadata filtering using the [`migration/validate_payload_filters.py`](../migration/validate_payload_filters.py) script. Using Qdrant's `count()` and `scroll()` methods, we tested six scenarios covering category filters, price ranges, combined conditions, and empty results. All six scenarios passed.
+
+Interestingly, combining the electronics category with a price range between $1,000 and $1,500 reduced the matching dataset to just 17 out of 1,000 products (1.7%), illustrating a highly selective filtering scenario. A more comprehensive comparison with PostgreSQL will be performed during the post-migration evaluation.
+
+
+
+### Implementing the QdrantStore
+
+With the Qdrant environment configured and metadata filtering validated, we can now introduce the new vector storage implementation.
+
+Before the migration, [`PgvectorStore`](../app/pgvector_store.py) was responsible for executing vector similarity searches and metadata filtering in PostgreSQL. To replace this component, we created [`QdrantStore`](../app/qdrant_store.py), which provides the same functionality using Qdrant Cloud.
+
+As both implementations conform to the `VectorStore` protocol introduced earlier, the existing `Retriever` does not require any modifications.
+
+```mermaid
+flowchart TD
+    RET("Retriever<br/>app/retriever.py")
+    VS("«Protocol» VectorStore<br/>app/retriever.py")
+
+    PG("PgvectorStore<br/>app/pgvector_store.py")
+    QS("QdrantStore<br/>app/qdrant_store.py")
+
+    PDB[("PostgreSQL + pgvector")]
+    QDB[("Qdrant Cloud")]
+
+    RET --> VS
+
+    PG -. Structural conformance .-> VS
+    QS -. Structural conformance .-> VS
+
+    PG --> PDB
+    QS --> QDB
+
+    PG == Planned replacement ==> QS
+
+    classDef application fill:#e8eef8,stroke:#7890b5,color:#20344e
+    classDef abstraction fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef relational fill:#dbeafe,stroke:#3977a8,color:#1e3a5f
+    classDef vector fill:#ffe4e6,stroke:#e11d48,color:#881337
+
+    class RET application
+    class VS abstraction
+    class PG,PDB relational
+    class QS,QDB vector
+```
+
+*Figure 17 — Replacing the vector storage implementation while preserving the existing retrieval contract.*
+
+#### Implementing Vector Search and Metadata Filtering
+
+The new implementation receives an asynchronous Qdrant client through its constructor and retrieves the collection name, named vector, and embedding dimension from our centralized configuration.
+
+```python
+class QdrantStore:
+    def __init__(self, client: AsyncQdrantClient):
+        self.client = client
+        self.collection_name = settings.qdrant_collection
+        self.vector_name = settings.qdrant_vector_name
+        self.dimension = settings.embedding_dimension
+```
+
+While both stores follow the same search contract, their internal implementations use different mechanisms.
+
+| Operation | PgvectorStore | QdrantStore |
+|---|---|---|
+| Vector search | Cosine distance (`<=>`) | `query_points()` |
+| Category filtering | SQL equality | `MatchValue` |
+| Price filtering | SQL range conditions | `Range` |
+| Combined filters | `AND` | `Filter(must=...)` |
+| Result limit | `LIMIT` | `limit` |
+| Similarity score | `1 - cosine distance` | `point.score` |
+
+After building the metadata filters, the vector search is executed using the Qdrant Python client:
+
+```python
+response = await self.client.query_points(
+    collection_name=self.collection_name,
+    query=query_embedding,
+    using=self.vector_name,
+    query_filter=query_filter,
+    limit=top_k,
+    with_payload=True,
+    with_vectors=False,
+)
+```
+
+The `using` parameter identifies the named vector `embedding` created during the migration. We retrieve the product metadata and similarity scores without returning the stored vectors, since they are not required for response generation.
+
+#### Adapting the Retrieved Results
+
+To preserve compatibility with the existing RAG pipeline, `QdrantStore` returns the same product structure previously provided by `PgvectorStore`.
+
+```python
+results.append(
+    {
+        "id": payload["id"],
+        "name": payload["name"],
+        "description": payload["description"],
+        "category": payload["category"],
+        "price": Decimal(str(payload["price"])),
+        "score": float(point.score),
+    }
+)
+```
+
+As observed during the migration, Qdrant points have UUIDs, while the original PostgreSQL product IDs are preserved in the payload. Therefore, we return `payload["id"]` instead of the Qdrant point ID.
+
+We also convert the floating-point price to `Decimal` to maintain compatibility with the application's existing data types. This conversion preserves the expected application type but does not recover any precision potentially lost during migration.
+
+By encapsulating these adaptations within `QdrantStore`, database-specific details remain isolated from the `Retriever` and `RAGService`.
+
+#### Validating the QdrantStore in Isolation
+
+Before replacing the existing vector store, we created a dedicated validation script, [`migration/validate_qdrant_store.py`](../migration/validate_qdrant_store.py), to verify the new implementation independently of the RAG pipeline.
+
+For this validation, we reused an existing 1,536-dimensional query embedding from `results/baseline/retrieval_results.json`, avoiding additional calls to the embedding model or LLM.
+
+The selected query was:
+
+> Find a laptop suitable for remote work.
+
+We executed the validation script from the project root:
+
+```bash
+uv run python -m migration.validate_qdrant_store
+```
+
+Using a `top_k` value of 5, we obtained the following results:
+
+| Scenario | Retrieved products | Validation |
+|---|---:|---|
+| Dense search | 5 | Passed |
+| Category filter | 5 | Passed |
+| Minimum price | 5 | Passed |
+| Maximum price | 5 | Passed |
+| Combined filters | 5 | Passed |
+| No matching products | 0 | Passed |
+
+All six scenarios passed, with no filter violations, duplicate product IDs within individual result sets, or unexpected data types.
+
+We also verified structural compatibility with the `VectorStore` protocol by explicitly typing the new implementation in our validation script:
+
+```python
+store: VectorStore = QdrantStore(client=client)
+```
+
+Static type checking was performed using mypy:
+
+```bash
+uv run mypy app/qdrant_store.py migration/validate_qdrant_store.py
+```
+
+```text
+Success: no issues found in 2 source files
+```
+
+These results confirm that `QdrantStore` conforms to the existing search contract and satisfies the defined functional validation criteria. Retrieval equivalence between PostgreSQL and Qdrant will be assessed during the post-migration evaluation.
+
+With the new implementation validated, we can now replace the concrete vector store dependency in our application's Composition Root, defined in `app/main.py`.
