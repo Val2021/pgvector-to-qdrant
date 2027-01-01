@@ -7,15 +7,20 @@ import httpx
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from openai import AsyncOpenAI
+from qdrant_client import AsyncQdrantClient
 
 from app.config import settings
 from app.embeddings import EmbeddingService
 from app.llm import LLMService
-from app.pgvector_store import PgvectorStore, create_pool
+from app.qdrant_store import QdrantStore
 from app.rag import RAGService
 from app.retriever import Retriever
 from app.schemas import RAGRequest, RAGResponse
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
 
 logger = logging.getLogger(__name__)
 
@@ -25,49 +30,72 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     logger.info("Starting application.")
 
-    pool = await create_pool()
+    qdrant_client = AsyncQdrantClient(
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key,
+        grpc_port=6334,
+        prefer_grpc=True,
+        timeout=60,
+    )
 
-    async with (
-        pool,
-        httpx.AsyncClient() as embedding_client,
-        AsyncOpenAI(
-            base_url=settings.llm_base_url,
-            api_key=settings.llm_api_key,
-            max_retries=0,
-            timeout=60.0,
-        ) as llm_client,
-    ):
+    try:
 
-        await pool.wait()
+        async with (
+            httpx.AsyncClient() as embedding_client,
+            AsyncOpenAI(
+                base_url=settings.llm_base_url,
+                api_key=settings.llm_api_key,
+                max_retries=0,
+                timeout=60.0,
+            ) as llm_client,
+        ):
 
-        store = PgvectorStore(pool=pool)
+            logger.info(
+                "Connecting to Qdrant Cloud via gRPC. Collection: %s",
+                settings.qdrant_collection,
+            )
 
-        embedding_service = EmbeddingService(
-            client=embedding_client,
-        )
+            await qdrant_client.get_collection(
+                collection_name=settings.qdrant_collection,
+            )
 
-        retriever = Retriever(
-            store=store,
-            embedding_service=embedding_service,
-        )
+            logger.info(
+                "Connected to Qdrant collection: %s",
+                settings.qdrant_collection,
+            )
 
-        llm_service = LLMService(
-            client=llm_client,
-        )
+            store = QdrantStore(client=qdrant_client)
 
-        app.state.rag_service = RAGService(
-            retriever=retriever,
-            llm_service=llm_service,
-        )
+            embedding_service = EmbeddingService(
+                client=embedding_client,
+            )
 
-        logger.info("Application resources initialized.")
+            retriever = Retriever(
+                store=store,
+                embedding_service=embedding_service,
+            )
 
-        try:
-            yield
-        finally:
-            logger.info("Shutting down application.")
+            llm_service = LLMService(
+                client=llm_client,
+            )
 
-    logger.info("Application resources released.")
+            app.state.rag_service = RAGService(
+                retriever=retriever,
+                llm_service=llm_service,
+            )
+
+            logger.info("Application resources initialized.")
+
+            try:
+                yield
+            finally:
+                logger.info("Shutting down application.")
+
+    finally:
+
+        await qdrant_client.close()
+
+        logger.info("Application resources released.")
 
 
 app = FastAPI(

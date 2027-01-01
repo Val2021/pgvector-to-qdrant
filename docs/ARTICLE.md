@@ -1131,3 +1131,194 @@ Success: no issues found in 2 source files
 These results confirm that `QdrantStore` conforms to the existing search contract and satisfies the defined functional validation criteria. Retrieval equivalence between PostgreSQL and Qdrant will be assessed during the post-migration evaluation.
 
 With the new implementation validated, we can now replace the concrete vector store dependency in our application's Composition Root, defined in `app/main.py`.
+
+### Switching the Vector Store Implementation
+
+With the new `QdrantStore` implemented and validated in isolation, we are now ready to integrate it into our RAG application.
+
+Thanks to the architectural decisions introduced earlier, this integration requires changes only in our application's Composition Root, defined in [`app/main.py`](../app/main.py).
+
+#### Updating the Imports and Vector Store Dependency
+
+The first change is to update the imports in `app/main.py`. Since the RAG application no longer requires a PostgreSQL connection pool for vector retrieval, we remove the following import:
+
+```python
+from app.pgvector_store import PgvectorStore, create_pool
+```
+
+We then introduce the asynchronous Qdrant client and our new vector store implementation:
+
+```python
+from qdrant_client import AsyncQdrantClient
+from app.qdrant_store import QdrantStore
+```
+
+All other application-specific imports remain unchanged, including `Retriever`, `EmbeddingService`, `LLMService`, and `RAGService`.
+
+Previously, we instantiated `PgvectorStore` using a PostgreSQL connection pool:
+
+```python
+store = PgvectorStore(pool=pool)
+```
+
+We can now replace it with our new implementation:
+
+```python
+store = QdrantStore(client=qdrant_client)
+```
+
+The `Retriever` continues to receive its dependencies in exactly the same way:
+
+```python
+retriever = Retriever(
+    store=store,
+    embedding_service=embedding_service,
+)
+```
+
+This is where the benefits of loose coupling become particularly clear. Although we are replacing the underlying vector database, the retrieval orchestration, embedding generation, response generation, and API endpoints remain unchanged.
+
+#### Managing the Qdrant Client Lifecycle
+
+Another important change in `app/main.py` is how we manage the database connection during the application's lifecycle.
+
+Previously, the FastAPI `lifespan` function was responsible for initializing and managing the PostgreSQL connection pool. We now replace this resource with an asynchronous Qdrant client.
+
+```python
+qdrant_client = AsyncQdrantClient(
+    url=settings.qdrant_url,
+    api_key=settings.qdrant_api_key,
+    grpc_port=6334,
+    prefer_grpc=True,
+    timeout=60,
+)
+```
+
+During application startup, we verify that the target collection is accessible before initializing the RAG service:
+
+```python
+await qdrant_client.get_collection(
+    collection_name=settings.qdrant_collection,
+)
+```
+
+We also ensure that the Qdrant client is closed when the application shuts down or an exception occurs during initialization:
+
+```python
+finally:
+    await qdrant_client.close()
+```
+
+The following diagram illustrates the changes introduced at the Composition Root level.
+
+```mermaid
+flowchart TB
+    subgraph BEFORE["Before Migration"]
+        direction TB
+        M1("app/main.py")
+        P("PostgreSQL Connection Pool")
+        PG("PgvectorStore")
+        M1 --> P --> PG
+    end
+
+    subgraph AFTER["After Migration"]
+        direction TB
+        M2("app/main.py")
+        C("AsyncQdrantClient")
+        Q("QdrantStore")
+        M2 --> C --> Q
+    end
+
+    PG -. Structural conformance .-> VS
+    Q -. Structural conformance .-> VS
+
+    VS("«Protocol» VectorStore")
+    RET("Retriever")
+    RAG("RAGService")
+
+    RET --> VS
+    RAG --> RET
+
+    classDef application fill:#e8eef8,stroke:#7890b5,color:#20344e
+    classDef abstraction fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef relational fill:#dbeafe,stroke:#3977a8,color:#1e3a5f
+    classDef vector fill:#ffe4e6,stroke:#e11d48,color:#881337
+
+    class M1,M2,RET,RAG application
+    class VS abstraction
+    class P,PG relational
+    class C,Q vector
+
+    style BEFORE fill:#eff6ff,stroke:#93b4d8,color:#1e3a5f
+    style AFTER fill:#fff1f2,stroke:#fda4af,color:#881337
+```
+
+*Figure 18 — Replacing the vector storage dependency at the Composition Root while preserving the existing application components.*
+
+It is important to note that we are removing the PostgreSQL connection pool from the RAG application's runtime, not removing PostgreSQL from our overall architecture. PostgreSQL remains responsible for storing relational and transactional data.
+
+#### Validating the Application After Migration
+
+With the MLflow AI Gateway running, we start our FastAPI application:
+
+```bash
+uv run uvicorn app.main:app --reload --log-level info
+```
+
+The application successfully connects to the `products_from_view` collection in Qdrant Cloud and initializes the RAG pipeline.
+
+Using Swagger, we reproduce the same two scenarios tested before the migration through the `POST /rag` endpoint.
+
+**Scenario 1 — Semantic Search Without Filters**
+
+```json
+{
+  "question": "Which laptops have at least 16 GB of RAM?",
+  "top_k": 5,
+  "filters": {}
+}
+```
+
+This request retrieves the five most semantically similar products without applying metadata restrictions.
+
+**Scenario 2 — Semantic Search With Metadata Filters**
+
+```json
+{
+  "question": "Which laptops have at least 16 GB of RAM?",
+  "top_k": 5,
+  "filters": {
+    "category": "electronics",
+    "min_price": 1000,
+    "max_price": 1500
+  }
+}
+```
+
+This request combines vector similarity search with category and price filters.
+
+Both requests use the same payloads as before the migration and return successful responses without requiring any changes to the existing API contract.
+
+#### Comparing Retrieval Results
+
+The following table summarizes the retrieval results obtained before and after the migration.
+
+| Scenario | Metric | pgvector | Qdrant |
+|---|---|---|---|
+| Without filters | Retrieved products | 5 | 5 |
+| Without filters | Ranked product IDs | 961, 281, 901, 881, 561 | 961, 281, 901, 881, 561 |
+| Without filters | Highest similarity score | 0.599113 | 0.599113 |
+| With filters | Retrieved products | 5 | 5 |
+| With filters | Ranked product IDs | 961, 881, 161, 361, 261 | 961, 881, 161, 361, 261 |
+| With filters | Highest similarity score | 0.599113 | 0.599113 |
+| With filters | Filter compliance | 100% | 100% |
+
+Both scenarios achieved a 100% Top-5 overlap, with all products retrieved in the same order. The similarity scores also matched across all retrieved products when compared to six decimal places.
+
+Interestingly, we also reproduced the behavior observed earlier when combining semantic search with metadata filtering. Although two of the retrieved laptops had only 8 GB of RAM, the LLM correctly excluded them from the generated answer and recommended only the three products that satisfied the user's request.
+
+This confirms that the responsibilities of vector retrieval, structured filtering, and response generation remain consistent across both tested scenarios.
+
+These initial end-to-end tests provide encouraging evidence that the migration has preserved the expected application behavior without requiring changes to the core RAG pipeline.
+
+However, two successful scenarios are not sufficient to establish overall retrieval equivalence. In the next stage, we will perform a more comprehensive post-migration evaluation using the baseline established earlier, comparing data integrity, retrieval consistency, and metadata filter compliance.
