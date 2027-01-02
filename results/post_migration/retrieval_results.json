@@ -1,0 +1,1652 @@
+{
+  "database": "qdrant",
+  "collection": "products_from_view",
+  "baseline_captured_at": "2026-12-28T20:57:34.221464+00:00",
+  "evaluated_at": "2027-01-02T10:16:55.159631+00:00",
+  "embedding_model": "rag-embeddings",
+  "embedding_dimension": 1536,
+  "summary": {
+    "total_queries": 20,
+    "passed_queries": 20,
+    "failed_queries": 0,
+    "unique_query_embeddings": 18,
+    "filter_violations": 0,
+    "expected_empty_queries": 5,
+    "correct_empty_results": 5
+  },
+  "results": [
+    {
+      "query_id": "Q01",
+      "scenario": "dense_search",
+      "question": "Find a laptop suitable for remote work.",
+      "top_k": 5,
+      "filters": {},
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 701,
+          "name": "ClearWave Laptop 00701",
+          "category": "electronics",
+          "price": "1078.45",
+          "score": 0.4925685524940491
+        },
+        {
+          "rank": 2,
+          "id": 121,
+          "name": "BlueRiver Laptop 00121",
+          "category": "electronics",
+          "price": "2255.39",
+          "score": 0.4788595139980316
+        },
+        {
+          "rank": 3,
+          "id": 601,
+          "name": "ClearWave Laptop 00601",
+          "category": "electronics",
+          "price": "1725.88",
+          "score": 0.4762689471244812
+        },
+        {
+          "rank": 4,
+          "id": 741,
+          "name": "UrbanEdge Laptop 00741",
+          "category": "electronics",
+          "price": "1897.93",
+          "score": 0.4745315909385681
+        },
+        {
+          "rank": 5,
+          "id": 941,
+          "name": "NorthPeak Laptop 00941",
+          "category": "electronics",
+          "price": "2432.01",
+          "score": 0.47394588589668274
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          701,
+          121,
+          601,
+          741,
+          941
+        ],
+        "qdrant_product_ids": [
+          701,
+          121,
+          601,
+          741,
+          941
+        ],
+        "common_product_ids": [
+          121,
+          601,
+          701,
+          741,
+          941
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          2.9802322387695312e-08,
+          8.799248008006799e-08,
+          2.9359370934400886e-08,
+          3.036067952599808e-09,
+          2.9802322387695312e-08
+        ],
+        "mean_absolute_score_difference": 3.599851274849186e-08,
+        "max_absolute_score_difference": 8.799248008006799e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q02",
+      "scenario": "dense_search",
+      "question": "Find a comfortable chair for a home office.",
+      "top_k": 5,
+      "filters": {},
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 122,
+          "name": "NovaCore Office Chair 00122",
+          "category": "office",
+          "price": "637.45",
+          "score": 0.5212876796722412
+        },
+        {
+          "rank": 2,
+          "id": 302,
+          "name": "BrightStone Office Chair 00302",
+          "category": "office",
+          "price": "135.94",
+          "score": 0.5208326578140259
+        },
+        {
+          "rank": 3,
+          "id": 742,
+          "name": "BlueRiver Office Chair 00742",
+          "category": "office",
+          "price": "503.25",
+          "score": 0.5167940855026245
+        },
+        {
+          "rank": 4,
+          "id": 62,
+          "name": "NorthPeak Office Chair 00062",
+          "category": "office",
+          "price": "536.13",
+          "score": 0.513089656829834
+        },
+        {
+          "rank": 5,
+          "id": 762,
+          "name": "BlueRiver Office Chair 00762",
+          "category": "office",
+          "price": "320.85",
+          "score": 0.5125052332878113
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          122,
+          302,
+          742,
+          62,
+          762
+        ],
+        "qdrant_product_ids": [
+          122,
+          302,
+          742,
+          62,
+          762
+        ],
+        "common_product_ids": [
+          62,
+          122,
+          302,
+          742,
+          762
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          1.3730853898330508e-08,
+          1.0621140678068741e-07,
+          4.6566074551890324e-08,
+          4.6204998049859114e-08,
+          4.43308084685512e-08
+        ],
+        "mean_absolute_score_difference": 5.140882834986371e-08,
+        "max_absolute_score_difference": 1.0621140678068741e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q03",
+      "scenario": "dense_search",
+      "question": "Find headphones for listening to music while traveling.",
+      "top_k": 5,
+      "filters": {},
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 231,
+          "name": "BlueRiver Headphones 00231",
+          "category": "audio",
+          "price": "497.13",
+          "score": 0.45730677247047424
+        },
+        {
+          "rank": 2,
+          "id": 411,
+          "name": "ClearWave Headphones 00411",
+          "category": "audio",
+          "price": "175.95",
+          "score": 0.45571136474609375
+        },
+        {
+          "rank": 3,
+          "id": 731,
+          "name": "BrightStone Headphones 00731",
+          "category": "audio",
+          "price": "343.17",
+          "score": 0.44971999526023865
+        },
+        {
+          "rank": 4,
+          "id": 511,
+          "name": "NorthPeak Headphones 00511",
+          "category": "audio",
+          "price": "118.8",
+          "score": 0.4493224024772644
+        },
+        {
+          "rank": 5,
+          "id": 651,
+          "name": "ClearWave Headphones 00651",
+          "category": "audio",
+          "price": "320.95",
+          "score": 0.44690847396850586
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          231,
+          411,
+          731,
+          511,
+          651
+        ],
+        "qdrant_product_ids": [
+          231,
+          411,
+          731,
+          511,
+          651
+        ],
+        "common_product_ids": [
+          231,
+          411,
+          511,
+          651,
+          731
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          9.540164713772725e-08,
+          4.602338410375495e-08,
+          7.349612030083108e-09,
+          1.3318900315972826e-08,
+          7.001043123011641e-08
+        ],
+        "mean_absolute_score_difference": 4.642079496353091e-08,
+        "max_absolute_score_difference": 9.540164713772725e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q04",
+      "scenario": "dense_search",
+      "question": "Find equipment for indoor cycling workouts.",
+      "top_k": 5,
+      "filters": {},
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 523,
+          "name": "UrbanEdge Exercise Bike 00523",
+          "category": "sports",
+          "price": "1268.21",
+          "score": 0.4647103548049927
+        },
+        {
+          "rank": 2,
+          "id": 23,
+          "name": "ClearWave Exercise Bike 00023",
+          "category": "sports",
+          "price": "678.42",
+          "score": 0.4630953073501587
+        },
+        {
+          "rank": 3,
+          "id": 983,
+          "name": "UrbanEdge Exercise Bike 00983",
+          "category": "sports",
+          "price": "839.54",
+          "score": 0.46122920513153076
+        },
+        {
+          "rank": 4,
+          "id": 443,
+          "name": "Summit Exercise Bike 00443",
+          "category": "sports",
+          "price": "1433.18",
+          "score": 0.4593725800514221
+        },
+        {
+          "rank": 5,
+          "id": 483,
+          "name": "BrightStone Exercise Bike 00483",
+          "category": "sports",
+          "price": "480.99",
+          "score": 0.4530416429042816
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          523,
+          23,
+          983,
+          443,
+          483
+        ],
+        "qdrant_product_ids": [
+          523,
+          23,
+          983,
+          443,
+          483
+        ],
+        "common_product_ids": [
+          23,
+          443,
+          483,
+          523,
+          983
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          8.500757475715659e-08,
+          5.476147235672357e-08,
+          5.6805704362616893e-08,
+          2.9802325718364386e-08,
+          2.7491400489410012e-08
+        ],
+        "mean_absolute_score_difference": 5.0773695536854293e-08,
+        "max_absolute_score_difference": 8.500757475715659e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q05",
+      "scenario": "dense_search",
+      "question": "Find a portable device for storing large files.",
+      "top_k": 5,
+      "filters": {},
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 499,
+          "name": "ClearWave External SSD 00499",
+          "category": "storage",
+          "price": "344.14",
+          "score": 0.4465430974960327
+        },
+        {
+          "rank": 2,
+          "id": 819,
+          "name": "BlueRiver External SSD 00819",
+          "category": "storage",
+          "price": "84.19",
+          "score": 0.43735966086387634
+        },
+        {
+          "rank": 3,
+          "id": 99,
+          "name": "Summit External SSD 00099",
+          "category": "storage",
+          "price": "408.37",
+          "score": 0.42245709896087646
+        },
+        {
+          "rank": 4,
+          "id": 19,
+          "name": "BlueRiver External SSD 00019",
+          "category": "storage",
+          "price": "124.47",
+          "score": 0.4189717471599579
+        },
+        {
+          "rank": 5,
+          "id": 539,
+          "name": "Everline External SSD 00539",
+          "category": "storage",
+          "price": "319.63",
+          "score": 0.41851380467414856
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          499,
+          819,
+          99,
+          19,
+          539
+        ],
+        "qdrant_product_ids": [
+          499,
+          819,
+          99,
+          19,
+          539
+        ],
+        "common_product_ids": [
+          19,
+          99,
+          499,
+          539,
+          819
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          3.745899823659471e-08,
+          1.2255567649610555e-07,
+          4.629661987110012e-08,
+          1.0463844102304165e-07,
+          1.3034323731453412e-08
+        ],
+        "mean_absolute_score_difference": 6.479681187165909e-08,
+        "max_absolute_score_difference": 1.2255567649610555e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q06",
+      "scenario": "category_filter",
+      "question": "Find a laptop for business productivity.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 701,
+          "name": "ClearWave Laptop 00701",
+          "category": "electronics",
+          "price": "1078.45",
+          "score": 0.508621335029602
+        },
+        {
+          "rank": 2,
+          "id": 881,
+          "name": "BrightStone Laptop 00881",
+          "category": "electronics",
+          "price": "1353.29",
+          "score": 0.5069167613983154
+        },
+        {
+          "rank": 3,
+          "id": 741,
+          "name": "UrbanEdge Laptop 00741",
+          "category": "electronics",
+          "price": "1897.93",
+          "score": 0.5026259422302246
+        },
+        {
+          "rank": 4,
+          "id": 941,
+          "name": "NorthPeak Laptop 00941",
+          "category": "electronics",
+          "price": "2432.01",
+          "score": 0.5011839866638184
+        },
+        {
+          "rank": 5,
+          "id": 561,
+          "name": "Summit Laptop 00561",
+          "category": "electronics",
+          "price": "2272.72",
+          "score": 0.4968754053115845
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          701,
+          881,
+          741,
+          941,
+          561
+        ],
+        "qdrant_product_ids": [
+          701,
+          881,
+          741,
+          941,
+          561
+        ],
+        "common_product_ids": [
+          561,
+          701,
+          741,
+          881,
+          941
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          1.3364487005951275e-07,
+          4.444654344570864e-08,
+          1.048559646887881e-07,
+          7.553649516989225e-08,
+          1.6401864644244313e-07
+        ],
+        "mean_absolute_score_difference": 1.0450050396126897e-07,
+        "max_absolute_score_difference": 1.6401864644244313e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q07",
+      "scenario": "category_filter",
+      "question": "Find a comfortable chair for long working hours.",
+      "top_k": 5,
+      "filters": {
+        "category": "office"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 342,
+          "name": "BlueRiver Office Chair 00342",
+          "category": "office",
+          "price": "273.86",
+          "score": 0.46134573221206665
+        },
+        {
+          "rank": 2,
+          "id": 242,
+          "name": "BlueRiver Office Chair 00242",
+          "category": "office",
+          "price": "185.39",
+          "score": 0.4598553776741028
+        },
+        {
+          "rank": 3,
+          "id": 262,
+          "name": "Everline Office Chair 00262",
+          "category": "office",
+          "price": "302.08",
+          "score": 0.4547193646430969
+        },
+        {
+          "rank": 4,
+          "id": 702,
+          "name": "SilverOak Office Chair 00702",
+          "category": "office",
+          "price": "492.87",
+          "score": 0.4516330361366272
+        },
+        {
+          "rank": 5,
+          "id": 802,
+          "name": "BlueRiver Office Chair 00802",
+          "category": "office",
+          "price": "223.99",
+          "score": 0.4507298469543457
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          342,
+          242,
+          262,
+          702,
+          802
+        ],
+        "qdrant_product_ids": [
+          342,
+          242,
+          262,
+          702,
+          802
+        ],
+        "common_product_ids": [
+          242,
+          262,
+          342,
+          702,
+          802
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          1.0550452933522081e-07,
+          1.0295866836873557e-07,
+          9.141227996778412e-09,
+          7.693923276264059e-09,
+          9.99030440596016e-08
+        ],
+        "mean_absolute_score_difference": 6.504027860732009e-08,
+        "max_absolute_score_difference": 1.0550452933522081e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q08",
+      "scenario": "category_filter",
+      "question": "Find equipment for home fitness.",
+      "top_k": 5,
+      "filters": {
+        "category": "sports"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 103,
+          "name": "ClearWave Exercise Bike 00103",
+          "category": "sports",
+          "price": "992.54",
+          "score": 0.40004056692123413
+        },
+        {
+          "rank": 2,
+          "id": 703,
+          "name": "Vertex Exercise Bike 00703",
+          "category": "sports",
+          "price": "278.89",
+          "score": 0.39938464760780334
+        },
+        {
+          "rank": 3,
+          "id": 583,
+          "name": "UrbanEdge Exercise Bike 00583",
+          "category": "sports",
+          "price": "824.8",
+          "score": 0.39759188890457153
+        },
+        {
+          "rank": 4,
+          "id": 663,
+          "name": "ClearWave Exercise Bike 00663",
+          "category": "sports",
+          "price": "277.97",
+          "score": 0.395466148853302
+        },
+        {
+          "rank": 5,
+          "id": 863,
+          "name": "Vertex Exercise Bike 00863",
+          "category": "sports",
+          "price": "833.69",
+          "score": 0.3891482949256897
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          103,
+          703,
+          583,
+          663,
+          863
+        ],
+        "qdrant_product_ids": [
+          103,
+          703,
+          583,
+          663,
+          863
+        ],
+        "common_product_ids": [
+          103,
+          583,
+          663,
+          703,
+          863
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          5.961067217619131e-08,
+          7.145380875872576e-08,
+          9.496208241976944e-08,
+          1.1902590579815353e-08,
+          1.159752338608655e-08
+        ],
+        "mean_absolute_score_difference": 4.990533546411768e-08,
+        "max_absolute_score_difference": 9.496208241976944e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q09",
+      "scenario": "category_filter",
+      "question": "Find a camera for outdoor photography.",
+      "top_k": 5,
+      "filters": {
+        "category": "photography"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 212,
+          "name": "UrbanEdge Digital Camera 00212",
+          "category": "photography",
+          "price": "657.01",
+          "score": 0.42532095313072205
+        },
+        {
+          "rank": 2,
+          "id": 372,
+          "name": "UrbanEdge Digital Camera 00372",
+          "category": "photography",
+          "price": "2533.07",
+          "score": 0.4180353283882141
+        },
+        {
+          "rank": 3,
+          "id": 912,
+          "name": "Summit Digital Camera 00912",
+          "category": "photography",
+          "price": "1457.84",
+          "score": 0.41663026809692383
+        },
+        {
+          "rank": 4,
+          "id": 292,
+          "name": "UrbanEdge Digital Camera 00292",
+          "category": "photography",
+          "price": "2990.44",
+          "score": 0.40996846556663513
+        },
+        {
+          "rank": 5,
+          "id": 852,
+          "name": "SilverOak Digital Camera 00852",
+          "category": "photography",
+          "price": "2332.18",
+          "score": 0.40717974305152893
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          212,
+          372,
+          912,
+          292,
+          852
+        ],
+        "qdrant_product_ids": [
+          212,
+          372,
+          912,
+          292,
+          852
+        ],
+        "common_product_ids": [
+          212,
+          292,
+          372,
+          852,
+          912
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          8.495574332911815e-08,
+          2.9802322387695312e-08,
+          2.9802322387695312e-08,
+          0.0,
+          3.477154431053009e-08
+        ],
+        "mean_absolute_score_difference": 3.5866386483007775e-08,
+        "max_absolute_score_difference": 8.495574332911815e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q10",
+      "scenario": "category_filter",
+      "question": "Find a device for backing up personal files.",
+      "top_k": 5,
+      "filters": {
+        "category": "storage"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 359,
+          "name": "BlueRiver External SSD 00359",
+          "category": "storage",
+          "price": "335.36",
+          "score": 0.399875283241272
+        },
+        {
+          "rank": 2,
+          "id": 639,
+          "name": "NovaCore External SSD 00639",
+          "category": "storage",
+          "price": "393.39",
+          "score": 0.38956302404403687
+        },
+        {
+          "rank": 3,
+          "id": 599,
+          "name": "ClearWave External SSD 00599",
+          "category": "storage",
+          "price": "392.61",
+          "score": 0.38553816080093384
+        },
+        {
+          "rank": 4,
+          "id": 719,
+          "name": "ClearWave External SSD 00719",
+          "category": "storage",
+          "price": "136.87",
+          "score": 0.378822386264801
+        },
+        {
+          "rank": 5,
+          "id": 439,
+          "name": "Everline External SSD 00439",
+          "category": "storage",
+          "price": "458.61",
+          "score": 0.37346935272216797
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          359,
+          639,
+          599,
+          719,
+          439
+        ],
+        "qdrant_product_ids": [
+          359,
+          639,
+          599,
+          719,
+          439
+        ],
+        "common_product_ids": [
+          359,
+          439,
+          599,
+          639,
+          719
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          4.7668839875392166e-08,
+          3.734413822620297e-08,
+          5.960464477539063e-08,
+          1.1609883276975097e-08,
+          0.0
+        ],
+        "mean_absolute_score_difference": 3.124550123079217e-08,
+        "max_absolute_score_difference": 5.960464477539063e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q11",
+      "scenario": "combined_filters",
+      "question": "Find a laptop suitable for remote work.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "max_price": "1500"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 701,
+          "name": "ClearWave Laptop 00701",
+          "category": "electronics",
+          "price": "1078.45",
+          "score": 0.4925685524940491
+        },
+        {
+          "rank": 2,
+          "id": 881,
+          "name": "BrightStone Laptop 00881",
+          "category": "electronics",
+          "price": "1353.29",
+          "score": 0.4708738327026367
+        },
+        {
+          "rank": 3,
+          "id": 401,
+          "name": "Summit Laptop 00401",
+          "category": "electronics",
+          "price": "1247.62",
+          "score": 0.4535585641860962
+        },
+        {
+          "rank": 4,
+          "id": 201,
+          "name": "BlueRiver Laptop 00201",
+          "category": "electronics",
+          "price": "1419.38",
+          "score": 0.4533124566078186
+        },
+        {
+          "rank": 5,
+          "id": 161,
+          "name": "SilverOak Laptop 00161",
+          "category": "electronics",
+          "price": "1215.09",
+          "score": 0.41845548152923584
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          701,
+          881,
+          401,
+          201,
+          161
+        ],
+        "qdrant_product_ids": [
+          701,
+          881,
+          401,
+          201,
+          161
+        ],
+        "common_product_ids": [
+          161,
+          201,
+          401,
+          701,
+          881
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          8.454654087941549e-08,
+          0.0,
+          1.1920928955078125e-07,
+          2.9359370934400886e-08,
+          1.7360541892941228e-09
+        ],
+        "mean_absolute_score_difference": 4.697025111077835e-08,
+        "max_absolute_score_difference": 1.1920928955078125e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q12",
+      "scenario": "combined_filters",
+      "question": "Find a laptop for business productivity.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "min_price": "1000",
+        "max_price": "2000"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 701,
+          "name": "ClearWave Laptop 00701",
+          "category": "electronics",
+          "price": "1078.45",
+          "score": 0.508621335029602
+        },
+        {
+          "rank": 2,
+          "id": 881,
+          "name": "BrightStone Laptop 00881",
+          "category": "electronics",
+          "price": "1353.29",
+          "score": 0.5069167613983154
+        },
+        {
+          "rank": 3,
+          "id": 741,
+          "name": "UrbanEdge Laptop 00741",
+          "category": "electronics",
+          "price": "1897.93",
+          "score": 0.5026259422302246
+        },
+        {
+          "rank": 4,
+          "id": 481,
+          "name": "NovaCore Laptop 00481",
+          "category": "electronics",
+          "price": "1529.86",
+          "score": 0.4956183135509491
+        },
+        {
+          "rank": 5,
+          "id": 601,
+          "name": "ClearWave Laptop 00601",
+          "category": "electronics",
+          "price": "1725.88",
+          "score": 0.4886952340602875
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          701,
+          881,
+          741,
+          481,
+          601
+        ],
+        "qdrant_product_ids": [
+          701,
+          881,
+          741,
+          481,
+          601
+        ],
+        "common_product_ids": [
+          481,
+          601,
+          701,
+          741,
+          881
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          1.0391638638473921e-07,
+          1.4564258798976937e-08,
+          4.444654344570864e-08,
+          1.048559646887881e-07,
+          7.553649516989225e-08
+        ],
+        "mean_absolute_score_difference": 6.866392969762103e-08,
+        "max_absolute_score_difference": 1.048559646887881e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q13",
+      "scenario": "combined_filters",
+      "question": "Find an affordable laptop for everyday use.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "max_price": "1000"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 621,
+          "name": "Summit Laptop 00621",
+          "category": "electronics",
+          "price": "528.97",
+          "score": 0.33078500628471375
+        },
+        {
+          "rank": 2,
+          "id": 841,
+          "name": "NovaCore Laptop 00841",
+          "category": "electronics",
+          "price": "846.35",
+          "score": 0.32908007502555847
+        },
+        {
+          "rank": 3,
+          "id": 181,
+          "name": "SilverOak Laptop 00181",
+          "category": "electronics",
+          "price": "548.12",
+          "score": 0.3163085877895355
+        },
+        {
+          "rank": 4,
+          "id": 381,
+          "name": "NorthPeak Laptop 00381",
+          "category": "electronics",
+          "price": "873.28",
+          "score": 0.3109052777290344
+        },
+        {
+          "rank": 5,
+          "id": 321,
+          "name": "NovaCore Laptop 00321",
+          "category": "electronics",
+          "price": "789.6",
+          "score": 0.3108822703361511
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          621,
+          841,
+          181,
+          381,
+          321
+        ],
+        "qdrant_product_ids": [
+          621,
+          841,
+          181,
+          381,
+          321
+        ],
+        "common_product_ids": [
+          181,
+          321,
+          381,
+          621,
+          841
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          2.980232460814136e-08,
+          6.686238496200758e-08,
+          2.005224430945418e-09,
+          4.951864873703471e-08,
+          2.980232005622696e-08
+        ],
+        "mean_absolute_score_difference": 3.5598180558871204e-08,
+        "max_absolute_score_difference": 6.686238496200758e-08,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q14",
+      "scenario": "combined_filters",
+      "question": "Find a laptop for academic research.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "min_price": "1500"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 421,
+          "name": "ClearWave Laptop 00421",
+          "category": "electronics",
+          "price": "1575.87",
+          "score": 0.5541135668754578
+        },
+        {
+          "rank": 2,
+          "id": 521,
+          "name": "ClearWave Laptop 00521",
+          "category": "electronics",
+          "price": "1894.49",
+          "score": 0.51751309633255
+        },
+        {
+          "rank": 3,
+          "id": 221,
+          "name": "NovaCore Laptop 00221",
+          "category": "electronics",
+          "price": "2188.95",
+          "score": 0.5133539438247681
+        },
+        {
+          "rank": 4,
+          "id": 661,
+          "name": "NorthPeak Laptop 00661",
+          "category": "electronics",
+          "price": "1609.69",
+          "score": 0.5105635523796082
+        },
+        {
+          "rank": 5,
+          "id": 761,
+          "name": "Everline Laptop 00761",
+          "category": "electronics",
+          "price": "2419.91",
+          "score": 0.5024563074111938
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          421,
+          521,
+          221,
+          661,
+          761
+        ],
+        "qdrant_product_ids": [
+          421,
+          521,
+          221,
+          661,
+          761
+        ],
+        "common_product_ids": [
+          221,
+          421,
+          521,
+          661,
+          761
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          2.9006364532513373e-08,
+          5.960464477539063e-08,
+          0.0,
+          2.917268482338642e-08,
+          1.4915802903914255e-07
+        ],
+        "mean_absolute_score_difference": 5.338834463408659e-08,
+        "max_absolute_score_difference": 1.4915802903914255e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q15",
+      "scenario": "combined_filters",
+      "question": "Find a laptop suitable for professional tasks.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "min_price": "500",
+        "max_price": "2500"
+      },
+      "retrieved_count": 5,
+      "filter_compliance": true,
+      "expected_empty": false,
+      "empty_result": false,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [
+        {
+          "rank": 1,
+          "id": 481,
+          "name": "NovaCore Laptop 00481",
+          "category": "electronics",
+          "price": "1529.86",
+          "score": 0.4586171805858612
+        },
+        {
+          "rank": 2,
+          "id": 941,
+          "name": "NorthPeak Laptop 00941",
+          "category": "electronics",
+          "price": "2432.01",
+          "score": 0.45309150218963623
+        },
+        {
+          "rank": 3,
+          "id": 701,
+          "name": "ClearWave Laptop 00701",
+          "category": "electronics",
+          "price": "1078.45",
+          "score": 0.4482610821723938
+        },
+        {
+          "rank": 4,
+          "id": 881,
+          "name": "BrightStone Laptop 00881",
+          "category": "electronics",
+          "price": "1353.29",
+          "score": 0.4478355050086975
+        },
+        {
+          "rank": 5,
+          "id": 561,
+          "name": "Summit Laptop 00561",
+          "category": "electronics",
+          "price": "2272.72",
+          "score": 0.43908020853996277
+        }
+      ],
+      "comparison": {
+        "baseline_product_ids": [
+          481,
+          941,
+          701,
+          881,
+          561
+        ],
+        "qdrant_product_ids": [
+          481,
+          941,
+          701,
+          881,
+          561
+        ],
+        "common_product_ids": [
+          481,
+          561,
+          701,
+          881,
+          941
+        ],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": 1.0,
+        "exact_ranking_match": true,
+        "top_1_match": true,
+        "compared_scores": 5,
+        "score_differences": [
+          1.4407837500840515e-07,
+          3.6311094131491473e-09,
+          8.015531260952002e-08,
+          2.669306742308919e-08,
+          5.5919312513807995e-09
+        ],
+        "mean_absolute_score_difference": 5.202995914110886e-08,
+        "max_absolute_score_difference": 1.4407837500840515e-07,
+        "score_consistency": true
+      }
+    },
+    {
+      "query_id": "Q16",
+      "scenario": "no_matching_products",
+      "question": "Find products for professional use.",
+      "top_k": 5,
+      "filters": {
+        "category": "nonexistent_category"
+      },
+      "retrieved_count": 0,
+      "filter_compliance": true,
+      "expected_empty": true,
+      "empty_result": true,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [],
+      "comparison": {
+        "baseline_product_ids": [],
+        "qdrant_product_ids": [],
+        "common_product_ids": [],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": null,
+        "exact_ranking_match": true,
+        "top_1_match": null,
+        "compared_scores": 0,
+        "score_differences": [],
+        "mean_absolute_score_difference": null,
+        "max_absolute_score_difference": null,
+        "score_consistency": null
+      }
+    },
+    {
+      "query_id": "Q17",
+      "scenario": "no_matching_products",
+      "question": "Find a laptop for remote work.",
+      "top_k": 5,
+      "filters": {
+        "category": "electronics",
+        "max_price": "0"
+      },
+      "retrieved_count": 0,
+      "filter_compliance": true,
+      "expected_empty": true,
+      "empty_result": true,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [],
+      "comparison": {
+        "baseline_product_ids": [],
+        "qdrant_product_ids": [],
+        "common_product_ids": [],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": null,
+        "exact_ranking_match": true,
+        "top_1_match": null,
+        "compared_scores": 0,
+        "score_differences": [],
+        "mean_absolute_score_difference": null,
+        "max_absolute_score_difference": null,
+        "score_consistency": null
+      }
+    },
+    {
+      "query_id": "Q18",
+      "scenario": "no_matching_products",
+      "question": "Find a chair for a home office.",
+      "top_k": 5,
+      "filters": {
+        "category": "office",
+        "min_price": "1000000"
+      },
+      "retrieved_count": 0,
+      "filter_compliance": true,
+      "expected_empty": true,
+      "empty_result": true,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [],
+      "comparison": {
+        "baseline_product_ids": [],
+        "qdrant_product_ids": [],
+        "common_product_ids": [],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": null,
+        "exact_ranking_match": true,
+        "top_1_match": null,
+        "compared_scores": 0,
+        "score_differences": [],
+        "mean_absolute_score_difference": null,
+        "max_absolute_score_difference": null,
+        "score_consistency": null
+      }
+    },
+    {
+      "query_id": "Q19",
+      "scenario": "no_matching_products",
+      "question": "Find a product for everyday use.",
+      "top_k": 5,
+      "filters": {
+        "category": "nonexistent_category",
+        "max_price": "1000"
+      },
+      "retrieved_count": 0,
+      "filter_compliance": true,
+      "expected_empty": true,
+      "empty_result": true,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [],
+      "comparison": {
+        "baseline_product_ids": [],
+        "qdrant_product_ids": [],
+        "common_product_ids": [],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": null,
+        "exact_ranking_match": true,
+        "top_1_match": null,
+        "compared_scores": 0,
+        "score_differences": [],
+        "mean_absolute_score_difference": null,
+        "max_absolute_score_difference": null,
+        "score_consistency": null
+      }
+    },
+    {
+      "query_id": "Q20",
+      "scenario": "no_matching_products",
+      "question": "Find equipment for indoor workouts.",
+      "top_k": 5,
+      "filters": {
+        "category": "sports",
+        "min_price": "1000000"
+      },
+      "retrieved_count": 0,
+      "filter_compliance": true,
+      "expected_empty": true,
+      "empty_result": true,
+      "passed": true,
+      "consistency_passed": true,
+      "products": [],
+      "comparison": {
+        "baseline_product_ids": [],
+        "qdrant_product_ids": [],
+        "common_product_ids": [],
+        "missing_product_ids": [],
+        "unexpected_product_ids": [],
+        "retrieved_count_match": true,
+        "top_k_overlap": null,
+        "exact_ranking_match": true,
+        "top_1_match": null,
+        "compared_scores": 0,
+        "score_differences": [],
+        "mean_absolute_score_difference": null,
+        "max_absolute_score_difference": null,
+        "score_consistency": null
+      }
+    }
+  ],
+  "comparison_summary": {
+    "total_queries": 20,
+    "non_empty_queries": 15,
+    "consistent_queries": 20,
+    "retrieved_count_matches": 20,
+    "mean_top_k_overlap": 1.0,
+    "minimum_top_k_overlap": 1.0,
+    "exact_ranking_matches": 15,
+    "top_1_matches": 15,
+    "compared_scores": 75,
+    "score_tolerance": 1e-06,
+    "scores_within_tolerance": 75,
+    "mean_absolute_score_difference": 5.2840487623958173e-08,
+    "max_absolute_score_difference": 1.6401864644244313e-07
+  },
+  "functional_passed": true,
+  "consistency_passed": true
+}

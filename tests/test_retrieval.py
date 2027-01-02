@@ -4,9 +4,11 @@ import httpx
 import pytest
 import pytest_asyncio
 from pydantic import ValidationError
+from qdrant_client import AsyncQdrantClient
 
+from app.config import settings
 from app.embeddings import EmbeddingService
-from app.pgvector_store import PgvectorStore, create_pool
+from app.qdrant_store import QdrantStore
 from app.retriever import Retriever
 from app.schemas import ProductFilters
 
@@ -14,10 +16,15 @@ from app.schemas import ProductFilters
 @pytest_asyncio.fixture
 async def retriever():
 
-    pool = await create_pool()
+    qdrant_client = AsyncQdrantClient(
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key,
+        grpc_port=6334,
+        prefer_grpc=True,
+        timeout=60,
+    )
 
     try:
-        await pool.open(wait=True)
 
         async with httpx.AsyncClient() as client:
 
@@ -25,7 +32,7 @@ async def retriever():
                 client=client,
             )
 
-            store = PgvectorStore(pool=pool)
+            store = QdrantStore(client=qdrant_client)
 
             yield Retriever(
                 store=store,
@@ -33,7 +40,7 @@ async def retriever():
             )
 
     finally:
-        await pool.close()
+        await qdrant_client.close()
 
 
 @pytest.mark.asyncio

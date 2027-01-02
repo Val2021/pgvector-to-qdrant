@@ -10,6 +10,19 @@ Throughout this lab, we will explore how a loosely coupled architecture can simp
 
 We will also explore how PostgreSQL and Qdrant can coexist within the same architecture, each handling different responsibilities.
 
+It is important to clarify that this lab focuses on a **one-time migration** of an existing dataset. Continuous data synchronization between PostgreSQL and Qdrant, including handling new products, updates, and deletions, is outside the scope of this lab.
+
+## Source Code and Reproducibility
+
+The complete source code for this lab is available in the [GitHub repository](https://github.com/Val2021/pgvector-to-qdrant).
+
+To make the migration process easier to follow and reproduce, both versions of the application are available:
+
+- **[Before Migration — v1.1-pre-migration](https://github.com/Val2021/pgvector-to-qdrant/tree/v1.1-pre-migration):** the original RAG application using PostgreSQL with pgvector as its vector storage layer.
+- **[After Migration — main](https://github.com/Val2021/pgvector-to-qdrant/tree/main):** the migrated application using Qdrant Cloud for vector retrieval, including migration scripts and post-migration evaluation tools.
+
+This allows readers to explore both implementations, compare the architectural changes, and reproduce the migration process described throughout this article.
+
 Before diving into the migration, let's take a closer look at the existing application.
 
 ## The Application Before Migration
@@ -80,7 +93,7 @@ For this lab, two endpoints were configured:
 
 *Figure 2 — Embedding and chat endpoints configured in MLflow AI Gateway.*
 
-The application references these endpoints through its configuration layer, defined in [`app/config.py`](app/config.py), using Pydantic Settings.
+The application references these endpoints through its configuration layer, defined in [`app/config.py`](../app/config.py), using Pydantic Settings.
 
 The main parameters configured for this lab are:
 
@@ -193,7 +206,7 @@ Now, let's execute the same query, but restrict the retrieval to products in the
 
 ### What Can We Learn From These Results?
 
-Remember that we generated our product embeddings using the `name` and `description` fields. Since technical specifications such as RAM capacity are explicitly mentioned in the product descriptions, this information is also represented in the embeddings.
+Remember that we generated our product embeddings using the `name` and `description` fields. Since technical specifications such as RAM capacity are explicitly mentioned in the product descriptions, they become part of the input used to generate the embeddings. However, semantic similarity does not guarantee that numerical requirements will be strictly enforced.
 
 In the first scenario, without metadata filters, all five products retrieved through vector similarity have 16 GB of RAM.
 
@@ -203,7 +216,7 @@ By applying category and price filters, we restrict the set of eligible products
 
 ##### Why does this happen?
 
-The RAM requirement is part of the natural language query, not an explicit metadata filter. Although RAM capacity is represented in the embeddings, vector similarity measures semantic relevance rather than enforcing numerical conditions.
+Although RAM capacity is part of the information used to generate the embeddings, vector similarity measures semantic relevance rather than enforcing numerical conditions.
 
 The LLM then analyzes the original product descriptions provided in the retrieved context, correctly identifies the three products with at least 16 GB of RAM, and excludes the other two from its generated response.
 
@@ -248,6 +261,22 @@ The script checks filter compliance, Top-K limits, duplicate results, and expect
 All 20 queries passed the defined validation criteria. However, only 18 unique query embeddings were generated because some scenarios reuse the same question with different metadata filters. Since filters are not part of the embedding generation process, an in-memory cache allows us to reuse embeddings and avoid redundant calls to the embedding model.
 
 The 100% success rate confirms the expected retrieval behavior under the defined validation criteria, rather than semantic retrieval accuracy.
+
+### Establishing a Functional Testing Baseline
+
+In addition to evaluating data integrity and retrieval behavior, we also execute the existing automated test suite to establish a functional baseline before the migration.
+
+```bash
+uv run pytest tests/ -v --tb=short
+```
+
+![Automated tests before migration](images/05-tests-before-migration.png)
+
+*Figure 5 — All 20 automated tests passing before the migration.*
+
+All 20 automated tests passed successfully, including 11 API tests and 9 retrieval tests.
+
+After integrating Qdrant, we will execute the same test scenarios and preserve their existing assertions to verify whether replacing the vector storage implementation introduces any functional regressions.
 
 ## Designing for Loose Coupling
 
@@ -299,7 +328,7 @@ flowchart TD
     style Gateway fill:#f8fafc,stroke:#cbd5e1,color:#334155
 ```
 
-*Figure 5 — RAG application architecture with an abstract vector storage layer.*
+*Figure 6 — RAG application architecture with an abstract vector storage layer.*
 
 ### Defining a Contract with Python Protocol
 
@@ -430,7 +459,7 @@ flowchart LR
     style QD fill:#fff1f2,stroke:#fda4af,color:#881337
 ```
 
-*Figure 6 — Migration scope and complementary database responsibilities.*
+*Figure 7 — Migration scope and complementary database responsibilities.*
 
 The migration will include the following data from the `products` table:
 
@@ -487,24 +516,13 @@ Before running the migration, let's prepare our Qdrant environment.
 
 For this lab, we created a Free Tier cluster on [Qdrant Cloud](https://cloud.qdrant.io/), named `hybrid-lab`.
 
-Once the cluster is available, we can access its endpoint, manage API keys, and explore collections through the Cluster UI.
+Once the cluster is available, we can access its endpoint, generate API keys, and explore collections through the Cluster UI.
 
 ![Qdrant Cloud Cluster](images/06-qdrant-cluster-hybrid-labs.png)
 
-*Figure 7 — Qdrant Cloud Free Tier cluster overview.*
+*Figure 8 — Qdrant Cloud Free Tier cluster overview.*
 
-To connect to Qdrant, we need the cluster endpoint and an API key. We will store these values as environment variables in our `.env` file:
-
-```dotenv
-QDRANT_URL=https://your-cluster-endpoint
-QDRANT_API_KEY=your-api-key
-```
-
-These environment variables will be used by both the migration script and the application to establish a connection with Qdrant.
-
-Make sure to keep your credentials secure and never commit the `.env` file to your repository.
-
-With our Qdrant environment ready, let's prepare the migration script.
+The cluster endpoint and an API key are the two connection settings we need to authenticate and interact with Qdrant Cloud during the migration and application integration.
 
 ## Creating the Migration Script
 
@@ -512,22 +530,24 @@ Instead of running the migration command directly from the terminal, we will cre
 
 ### Configuring Environment Variables
 
-To keep connection settings and credentials separate from the migration logic, we will use environment variables defined in our `.env` file.
+To keep connection settings and credentials separate from the migration logic, we define the following environment variables in our `.env` file:
 
 ```dotenv
 # Qdrant Cloud
-QDRANT_URL=https://your-cluster-endpoint:6334
+QDRANT_URL=https://your-cluster-endpoint
 QDRANT_API_KEY=your-api-key
 
 # Migration
 PG_URL=postgres://postgres:your-password@localhost:5434/ecommerce_db
 ```
 
-The `PG_URL` variable contains the connection string for our source PostgreSQL database, while `QDRANT_URL` and `QDRANT_API_KEY` provide the connection and authentication settings for the target Qdrant cluster.
+The `PG_URL` variable defines the connection to our source PostgreSQL database, while `QDRANT_URL` and `QDRANT_API_KEY` provide the connection and authentication settings for the target Qdrant cluster.
 
-Unlike our Python application, which uses Pydantic Settings to load environment variables from a `.env` file, Bash does not load this file automatically. We will need to handle this explicitly when preparing our migration script.
+For the migration CLI, we use port `6334` to establish the gRPC connection. We can provide this port when executing the migration script without changing the base URL stored in our `.env` file. Later, when integrating Qdrant into our Python application, we will configure the gRPC port directly through the Qdrant client.
 
-We will also update the `.env.example` file with placeholder values to make the lab easier to reproduce without exposing credentials.
+Unlike our Python application, which uses Pydantic Settings to load environment variables from a `.env` file, Bash does not load this file automatically. We will address this when executing the migration script.
+
+To make the lab easier to reproduce, we also provide a `.env.example` file with placeholder values. The actual `.env` file contains sensitive credentials and should never be committed to the repository.
 
 ### Building the Migration Script
 
@@ -584,7 +604,7 @@ However, our first attempt failed because the environment variables defined in t
 
 ![Missing Environment Variables](images/07-set-variables.png)
 
-*Figure 8 — Migration script interrupted due to a missing environment variable.*
+*Figure 9 — Migration script interrupted due to a missing environment variable.*
 
 To resolve this, we explicitly loaded and exported the variables from our shell-compatible `.env` file:
 
@@ -604,7 +624,7 @@ bash migration/migrate.sh
 
 ![Running the Qdrant Migration CLI](images/08-running-migration-cli.png)
 
-*Figure 9 — Successful migration from PostgreSQL to Qdrant Cloud.*
+*Figure 10 — Successful migration from PostgreSQL to Qdrant Cloud.*
 
 The migration tool automatically created the `products` collection and transferred all 1,000 records in approximately 16 seconds, without regenerating the existing embeddings.
 
@@ -618,7 +638,7 @@ After running the migration script, we can access the Qdrant Cluster UI and insp
 
 ![Qdrant Products Collection](images/09-qdrant-collection.png)
 
-*Figure 10 — Products collection automatically created by the Qdrant Migration Tool.*
+*Figure 11 — Products collection automatically created by the Qdrant Migration Tool.*
 
 The collection contains 1,000 points, matching the number of products in our source PostgreSQL table. We can also confirm that the vector configuration matches our original setup:
 
@@ -638,7 +658,7 @@ By opening the collection and navigating to the Points tab, we can inspect how i
 
 ![Inspecting Qdrant Payload](images/10-qdrant-price.png)
 
-*Figure 11 — Migrated point showing the payload, vector configuration, and an unexpected price representation.*
+*Figure 12 — Migrated point showing the payload, vector configuration, and an unexpected price representation.*
 
 Each point contains three main components:
 
@@ -684,7 +704,7 @@ To understand why the `price` field was stored as a string in Qdrant, let's firs
 
 ![PostgreSQL Price Column](images/11-price-column.png)
 
-*Figure 12 — Original price column defined as NUMERIC(12,2) in PostgreSQL.*
+*Figure 13 — Original price column defined as NUMERIC(12,2) in PostgreSQL.*
 
 The `price` column uses `NUMERIC(12,2)`, which provides exact decimal precision and is particularly suitable for monetary values in transactional databases.
 
@@ -706,9 +726,10 @@ default:
     return fmt.Sprint(v)
 ```
 
-The PostgreSQL `NUMERIC` type can be represented by the `pgx` driver as a `pgtype.Numeric` structure. Since this type is not explicitly handled by `sanitizeValue()`, it falls into the default case, which converts the value into a string.
+The PostgreSQL `NUMERIC` type can be represented by the pgx driver as a `pgtype.Numeric` structure. Since this type is not explicitly handled by `sanitizeValue()`, it can fall into the default case, which converts the value into a string.
 
-This explains the unexpected representation observed in our migrated payload:
+This behavior is consistent with the unexpected price representation observed in our migrated payload.
+
 
 ```json
 "price": "{10700 -2 false finite true}"
@@ -782,7 +803,7 @@ flowchart TD
     style PG fill:#eff6ff,stroke:#93b4d8,color:#1e3a5f
 ```
 
-*Figure 13 — Expected data type conversion using a SQL View as a data adaptation layer.*
+*Figure 14 — Expected data type conversion using a SQL View as a data adaptation layer.*
 
 This approach provides several advantages:
 
@@ -814,7 +835,7 @@ With these changes in place, we executed the migration script again.
 
 ![Qdrant Collections After Migration](images/14-migration-new-script.png)
 
-*Figure 14 — Qdrant collections created through direct migration and migration using a SQL View.*
+*Figure 15 — Qdrant collections created through direct migration and migration using a SQL View.*
 
 Both collections report 1,000 points and share the same vector configuration, including the named vector `embedding`, 1536 dimensions, and the cosine distance metric.
 
@@ -824,7 +845,7 @@ By inspecting the payloads in the `products_from_view` collection, we can confir
 
 ![Qdrant Numeric Price Representation](images/13-qdrant-new-price-format.png)
 
-*Figure 15 — Product payloads showing the numeric price representation after migration through the SQL View.*
+*Figure 16 — Product payloads showing the numeric price representation after migration through the SQL View.*
 
 For example, let's compare the representation of product `142` before and after introducing the view:
 
@@ -837,7 +858,7 @@ For example, let's compare the representation of product `142` before and after 
 | Payload value type | String | Numeric |
 | Numeric range filtering compatibility | No | Yes |
 
-The second product shown in Figure 15 also demonstrates that fractional prices, such as `54.91`, are now represented as numeric values.
+The second product shown in Figure 16 also demonstrates that fractional prices, such as `54.91`, are now represented as numeric values.
 
 By introducing a simple SQL View, we addressed the observed data type incompatibility without modifying the original database schema, regenerating embeddings, or changing the migration tool.
 
@@ -964,7 +985,7 @@ Both index creation operations completed successfully. We then verified the coll
 
 ![Payload indexes created in Qdrant Cloud](images/15-indexes-created.png)
 
-*Figure 15 — Payload indexes for category and price, covering all 1,000 points in the collection.*
+*Figure 17 — Payload indexes for category and price, covering all 1,000 points in the collection.*
 
 For our laboratory of 1,000 products, we do not expect a significant performance improvement. However, in larger collections, payload indexing can make a substantial difference, especially when dealing with highly selective filters.
 
@@ -1018,7 +1039,7 @@ flowchart TD
     class QS,QDB vector
 ```
 
-*Figure 17 — Replacing the vector storage implementation while preserving the existing retrieval contract.*
+*Figure 18 — Replacing the vector storage implementation while preserving the existing retrieval contract.*
 
 #### Implementing Vector Search and Metadata Filtering
 
@@ -1136,7 +1157,7 @@ With the new implementation validated, we can now replace the concrete vector st
 
 With the new `QdrantStore` implemented and validated in isolation, we are now ready to integrate it into our RAG application.
 
-Thanks to the architectural decisions introduced earlier, this integration requires changes only in our application's Composition Root, defined in [`app/main.py`](../app/main.py).
+Thanks to the architectural decisions introduced earlier, switching the vector store used by the existing RAG pipeline only requires changes to its Composition Root, defined in [`app/main.py`](../app/main.py). The core retrieval and generation components remain unchanged.
 
 #### Updating the Imports and Vector Store Dependency
 
@@ -1253,7 +1274,7 @@ flowchart TB
     style AFTER fill:#fff1f2,stroke:#fda4af,color:#881337
 ```
 
-*Figure 18 — Replacing the vector storage dependency at the Composition Root while preserving the existing application components.*
+*Figure 19 — Replacing the vector storage dependency at the Composition Root while preserving the existing application components.*
 
 It is important to note that we are removing the PostgreSQL connection pool from the RAG application's runtime, not removing PostgreSQL from our overall architecture. PostgreSQL remains responsible for storing relational and transactional data.
 
@@ -1322,3 +1343,220 @@ This confirms that the responsibilities of vector retrieval, structured filterin
 These initial end-to-end tests provide encouraging evidence that the migration has preserved the expected application behavior without requiring changes to the core RAG pipeline.
 
 However, two successful scenarios are not sufficient to establish overall retrieval equivalence. In the next stage, we will perform a more comprehensive post-migration evaluation using the baseline established earlier, comparing data integrity, retrieval consistency, and metadata filter compliance.
+
+#### Running Regression Tests
+
+To verify that the migration did not introduce functional regressions, we executed the existing automated test suite.
+
+The API tests in [`tests/test_api.py`](../tests/test_api.py) required no modifications, as they instantiate the application through FastAPI's `TestClient`.
+
+For the retrieval tests in [`tests/test_retrieval.py`](../tests/test_retrieval.py), we updated the imports and the pytest fixture to replace `PgvectorStore` with `QdrantStore`, preserving all existing test scenarios and assertions.
+
+We then executed the complete test suite:
+
+```bash
+uv run pytest tests/ -v --tb=short
+```
+
+![Automated tests after migration](images/16-tests-after-migration.png)
+
+*Figure 20 — All 20 automated tests passing after the migration to Qdrant.*
+
+| Test suite | Before migration | After migration |
+|---|---:|---:|
+| API tests | 11/11 | 11/11 |
+| Retrieval tests | 9/9 | 9/9 |
+| Total | 20/20 | 20/20 |
+| Success rate | 100% | 100% |
+
+All 20 tests passed without modifying the existing test scenarios or acceptance criteria, providing further evidence of functional compatibility and the benefits of a loosely coupled architecture.
+
+## Post-Migration Evaluation
+
+With the application successfully integrated with Qdrant and all 20 automated regression tests passing, we can now move to the final evaluation stage.
+
+Our goal is to determine whether the migration preserved both the integrity of the original dataset and the consistency of vector retrieval. To achieve this, we reuse the evaluation baselines established before the migration, allowing us to compare both database implementations under the same evaluation conditions.
+
+### Post-Migration Data Integrity
+
+The first step is to verify whether all products, metadata, and embeddings were successfully transferred from PostgreSQL to Qdrant.
+
+For this purpose, we created the [`evaluation/post_migration_data_integrity.py`](../evaluation/post_migration_data_integrity.py) script, which performs two complementary validations:
+
+- **Internal Data Integrity:** validates the completeness and integrity of the data stored in Qdrant.
+- **Cross-Database Data Consistency:** compares the migrated dataset against the original pgvector baseline.
+
+Instead of querying PostgreSQL again, we reuse the previously captured `results/baseline/data_integrity.json` file. This ensures that our comparison is based on the original dataset captured before the migration.
+
+#### Validating the Migrated Dataset
+
+To retrieve all products from Qdrant, we use the `scroll()` method with pagination, retrieving both payloads and named vectors in batches of 100 points.
+
+```python
+points, next_offset = await client.scroll(
+    collection_name=settings.qdrant_collection,
+    limit=BATCH_SIZE,
+    offset=offset,
+    with_payload=True,
+    with_vectors=[settings.qdrant_vector_name],
+)
+```
+
+Unlike a similarity search, the `scroll()` method allows us to iterate through the collection without ranking points by their relevance to a query.
+
+We execute the evaluation using the following command:
+
+```bash
+uv run python -m evaluation.post_migration_data_integrity
+```
+
+![Post-migration data integrity evaluation](images/17-post-migration-data-integrity-evaluation.png)
+
+*Figure 21 — Internal data integrity validation of the migrated Qdrant collection.*
+
+All 1,000 products were successfully retrieved, with no missing embeddings, invalid dimensions, invalid vectors, or duplicate product IDs. The original embedding dimension of 1,536 was also preserved.
+
+The results match all seven data integrity metrics recorded in our pre-migration baseline. However, matching these metrics alone does not guarantee that the content of each individual record was preserved.
+
+#### Comparing Data Across Both Databases
+
+After validating the internal integrity of the Qdrant collection, we compare each migrated product with its corresponding record in the pgvector baseline.
+
+The comparison uses the original PostgreSQL product ID preserved in the Qdrant payload, rather than the Qdrant point identifier.
+
+Product names, descriptions, and categories are compared directly. For prices, we use `Decimal` to compare numerical values independently of their representation.
+
+```python
+original_price = Decimal(original)
+migrated_price = Decimal(str(migrated))
+
+return original_price == migrated_price
+```
+
+This validation is particularly important because it allows us to verify whether the SQL view introduced earlier successfully resolved the price conversion issue across the entire dataset.
+
+#### Validating Vector Consistency
+
+Since Qdrant normalizes vectors when using the cosine distance metric, comparing individual vector components for exact equality would not be an appropriate validation strategy for our migration.
+
+Instead, we calculate the cosine similarity between each original embedding and its migrated counterpart, using a similarity threshold of `0.999999` to account for floating-point precision.
+
+This approach allows us to verify whether the original vector direction was preserved, regardless of normalization.
+
+![Cross-database data consistency](images/18-cross-database-data-consistency.png)
+
+*Figure 22 — Cross-database comparison of product IDs, metadata, prices, and embeddings.*
+
+The results confirm that all 1,000 products were successfully matched against the original baseline, with no missing or unexpected product IDs and no metadata, price, or vector mismatches.
+
+Both the minimum and mean cosine similarity were reported as `1.000000000000`, confirming that all migrated embeddings preserved their original direction within the numerical tolerance defined for this evaluation.
+
+These results also validate the SQL view as an effective data adaptation layer for our dataset, as all migrated prices remained numerically consistent with their original PostgreSQL values.
+
+Most importantly, the migration preserved the existing embeddings without requiring a new embedding generation process.
+
+The evaluation results are saved in `results/post_migration/data_integrity.json`, providing a record of the validation.
+
+### Post-Migration Retrieval Consistency
+
+Preserving the original data and embeddings is essential, but it does not necessarily guarantee that both vector databases will return the same search results.
+
+The next step is therefore to evaluate whether the migration preserved the behavior of our retrieval layer, including semantic search, metadata filtering, result ranking, and similarity scores.
+
+For this purpose, we created the [`evaluation/post_migration_retrieval_consistency.py`](../evaluation/post_migration_retrieval_consistency.py) script.
+
+#### Reusing the Original Evaluation Baseline
+
+To ensure a consistent comparison, we reuse the `results/baseline/retrieval_results.json` file generated before the migration.
+
+The evaluation uses the same 20 queries defined in [`evaluation/queries.jsonl`](../evaluation/queries.jsonl), distributed across four scenarios:
+
+- **Dense Search:** semantic search without metadata filters.
+- **Category Filter:** semantic search restricted to a specific product category.
+- **Combined Filters:** semantic search combined with category and price restrictions.
+- **No Matching Products:** queries with filters expected to return empty results.
+
+Each scenario contains five queries, with `top_k` set to 5.
+
+An important methodological decision is to reuse the original query embeddings stored in the baseline instead of generating new ones. This allows us to compare the retrieval behavior of both databases using exactly the same input vectors.
+
+As a result, this evaluation does not require a running MLflow AI Gateway or new requests to the embedding model. It also does not require an active PostgreSQL connection, since the original retrieval results are already available in the baseline.
+
+We execute the evaluation using the following command:
+
+```bash
+uv run python -m evaluation.post_migration_retrieval_consistency
+```
+
+#### Functional Retrieval Validation
+
+The first part of the evaluation applies the same functional validation criteria established before the migration.
+
+We verify whether the retrieved products respect the metadata filters, whether the number of results is within the requested limit, whether product IDs are unique, and whether queries without matching products correctly return empty results.
+
+![Post-migration retrieval evaluation](images/19-post-migration-retrieval-consistency.png)
+
+*Figure 23 — Functional retrieval evaluation across the four original search scenarios.*
+
+All 20 queries passed successfully, achieving a 100% functional success rate, with no filter violations and all five expected empty results correctly handled.
+
+These results match the functional evaluation obtained with pgvector before the migration.
+
+However, functional success alone does not guarantee retrieval consistency. Two databases may return valid results while retrieving different products or ranking them differently.
+
+For this reason, we introduce an additional comparative evaluation.
+
+#### Cross-Database Retrieval Consistency
+
+The second part of the evaluation compares the results returned by Qdrant against the original pgvector results for each query.
+
+The following metrics are used to evaluate retrieval consistency:
+
+| Metric | Purpose |
+|---|---|
+| Retrieved Count Match | Verifies whether both databases return the same number of products. |
+| Top-K Overlap | Measures how many retrieved products are shared between both result sets. |
+| Exact Ranking Match | Verifies whether the same products appear in the same order. |
+| Top-1 Match | Verifies whether the highest-ranked product remains unchanged. |
+| Absolute Score Difference | Measures numerical differences between the similarity scores of matching products. |
+| Scores Within Tolerance | Verifies whether score differences remain within the defined numerical tolerance. |
+
+While Top-K overlap measures the consistency of the retrieved products, exact ranking and Top-1 matches allow us to evaluate whether their relative ordering was preserved.
+
+For similarity scores, we define an absolute numerical tolerance of `0.000001` to account for potential floating-point differences between the two database implementations.
+
+![Cross-database retrieval consistency](images/20-post-migration-consistency-byCenario.png)
+
+*Figure 24 — Retrieval consistency by scenario and consolidated cross-database comparison.*
+
+The results demonstrate complete retrieval consistency across all 20 evaluated queries.
+
+For the 15 non-empty queries, both databases achieved a mean and minimum Top-K overlap of 100%, with identical rankings and identical Top-1 results. The remaining five queries correctly returned empty results in both databases.
+
+In total, 75 similarity scores were compared, and all of them remained within the defined numerical tolerance.
+
+The mean absolute score difference was approximately `5.28 × 10⁻⁸`, while the maximum absolute difference was approximately `1.64 × 10⁻⁷`. Both values are well below the tolerance established for this evaluation.
+
+These small numerical differences did not affect the retrieved products or their ranking in any of the evaluated scenarios.
+
+The evaluation results are saved in `results/post_migration/retrieval_results.json`, allowing us to inspect and compare individual query results.
+
+#### Interpreting the Evaluation Results
+
+From a RAG perspective, retrieval consistency is particularly important because the retrieved products provide the context used by the LLM to generate its responses.
+
+By preserving the retrieved products and their ranking across all evaluated non-empty queries, the migration also preserved the selection and ordering of the information available to the generation layer for these scenarios.
+
+Combined with the data integrity evaluation and automated regression tests, these results provide evidence that the migration preserved the expected behavior of our RAG application without requiring changes to its core retrieval and generation logic.
+
+It is important to highlight that this evaluation focuses on migration consistency rather than absolute retrieval quality or database performance. We use pgvector as our reference implementation, not as an independently established ground truth for semantic relevance.
+
+The results are specific to our dataset of 1,000 products, 1,536-dimensional embeddings, 20 evaluation queries, and the configuration used in this laboratory. Larger datasets, different filtering conditions, and other indexing configurations may produce different results.
+
+## Conclusion
+
+In this hands-on lab, we successfully migrated the vector storage layer of an existing RAG application from pgvector to Qdrant Cloud without regenerating embeddings, modifying the original relational database schema, or rewriting the core RAG pipeline.
+
+The combination of loose coupling, dependency injection, and a well-defined retrieval contract simplified the integration, while the SQL View provided an effective solution to the observed data type incompatibility. The post-migration evaluation confirmed data consistency across all 1,000 products, successful execution of all 20 regression tests, and 100% Top-K overlap with identical rankings across all 15 non-empty evaluation queries.
+
+Beyond the migration itself, this lab demonstrates how architectural decisions and systematic evaluation can reduce the risks associated with infrastructure changes in AI applications. PostgreSQL and Qdrant can coexist as complementary technologies, each handling distinct responsibilities within the same architecture.
